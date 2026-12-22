@@ -1,0 +1,3916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quack Intercom — Intercom by Haqu's Design</title>
+
+  <!-- Tailwind CSS & Typography -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <style>
+    :root {
+      --pastel-purple-bg: #F6F0FF;
+      --pastel-purple-surface: #FFFFFF;
+      --pastel-purple-border: #DDD0F8;
+      --pastel-purple-deep: #3B0764;
+      --pastel-yellow-soft: #FEF9C3;
+      --pastel-yellow-mid: #FEF08A;
+      --pastel-yellow-vivid: #FACC15;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--pastel-purple-bg);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(254, 240, 138, 0.55) 0%, transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(233, 213, 255, 0.72) 0%, transparent 42%),
+        radial-gradient(rgba(107, 33, 168, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+      color: var(--pastel-purple-deep);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Desktop (Windows) vs Mobile Layout Mode Shell */
+    #studioViewportShell {
+      width: 100%;
+      min-height: 100vh;
+      transition: max-width 0.22s ease, border-radius 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    #studioViewportShell.mobile-mode-active {
+      max-width: 430px;
+      margin: 16px auto;
+      min-height: calc(100vh - 32px);
+      border-radius: 30px;
+      border: 6px solid #3B0764;
+      box-shadow: 0 24px 60px -12px rgba(59, 7, 100, 0.32), 0 0 0 2px #FACC15;
+      background-color: #FAF7FF;
+      overflow-x: hidden;
+      overflow-y: visible;
+    }
+
+    #studioViewportShell.mobile-mode-active #studioBodyContainer {
+      flex-direction: column;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    #studioViewportShell.mobile-mode-active #studioSidebar {
+      width: 100%;
+    }
+
+    #studioViewportShell.mobile-mode-active #keypanelGrid,
+    #studioViewportShell.mobile-mode-active #quackOnlyGrid {
+      grid-template-columns: 1fr;
+    }
+
+    /* Tactile Broadcast Keypanel Styling */
+    .keypanel-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FDFBFF 100%);
+      border: 1px solid #DDD0F8;
+      box-shadow: 0 6px 20px -8px rgba(88, 28, 135, 0.14);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .keypanel-card:hover {
+      border-color: #C084FC;
+    }
+
+    .keypanel-card.tx-active {
+      background: linear-gradient(180deg, #FEF9C3 0%, #FEF08A 100%);
+      border-color: #CA8A04;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 12px 24px -8px rgba(161, 98, 7, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .keypanel-card.rx-active {
+      border-color: #9333EA;
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.3);
+    }
+
+    .ptt-trigger-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+
+    .ptt-trigger-btn:active,
+    .ptt-btn-active {
+      transform: scale(0.985);
+      background: linear-gradient(135deg, #3B0764 0%, #581C87 100%) !important;
+      color: #FEF08A !important;
+      border-color: #FACC15 !important;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.55) !important;
+    }
+
+    /* Quack Page Pure Destination Button */
+    .quack-dest-btn {
+      background: linear-gradient(160deg, #FFFFFF 0%, #FAF5FF 60%, #FEF9C3 100%);
+      border: 2px solid #D8B4FE;
+      box-shadow: 0 10px 24px -10px rgba(88, 28, 135, 0.2);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.08s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .quack-dest-btn:hover {
+      border-color: #A855F7;
+      box-shadow: 0 14px 28px -10px rgba(88, 28, 135, 0.28);
+    }
+
+    .quack-dest-btn.tx-active {
+      background: linear-gradient(145deg, #3B0764 0%, #581C87 100%);
+      border-color: #FACC15;
+      color: #FEF08A;
+      transform: scale(0.98);
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55), 0 14px 30px -8px rgba(59, 7, 100, 0.45);
+    }
+
+    .quack-dest-btn.rx-active:not(.tx-active) {
+      background: linear-gradient(145deg, #FEF08A 0%, #FDE047 100%);
+      border-color: #6B21A8;
+      box-shadow: 0 0 0 4px rgba(147, 51, 234, 0.35);
+    }
+
+    /* Studio Precision Fader Slider */
+    input[type="range"].studio-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #DDD0F8 0%, #FDE047 100%);
+      outline: none;
+    }
+
+    input[type="range"].studio-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 20px;
+      border-radius: 4px;
+      background: #3B0764;
+      border: 2px solid #FEF08A;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(59, 7, 100, 0.35);
+    }
+
+    input[type="range"].studio-fader::-moz-range-thumb {
+      width: 14px;
+      height: 20px;
+      border-radius: 4px;
+      background: #3B0764;
+      border: 2px solid #FEF08A;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(59, 7, 100, 0.35);
+    }
+
+    @keyframes pulseTally {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .animate-tally {
+      animation: pulseTally 1s infinite ease-in-out;
+    }
+
+    /* Ensure modals and toasts always stay above all surfaces */
+    [id$="Modal"] {
+      z-index: 9000;
+    }
+
+    #toastContainer {
+      z-index: 9500;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-yellow-200 selection:text-purple-950">
+
+  <!-- Awareness Incoming Call Banner -->
+  <div id="awarenessBanner" class="hidden fixed top-0 inset-x-0 z-[8500] bg-gradient-to-r from-purple-950 via-purple-900 to-purple-950 text-yellow-200 border-b-2 border-yellow-300 px-4 py-2.5 shadow-xl">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-3 h-3 rounded-full bg-yellow-300 animate-tally shrink-0"></span>
+        <span id="awarenessBannerText" class="text-xs sm:text-sm font-black tracking-wide truncate">Incoming Studio Call</span>
+      </div>
+      <button type="button" onclick="dismissAwarenessBanner()" class="px-3 py-1 rounded-lg bg-yellow-300 hover:bg-yellow-200 text-purple-950 text-[11px] font-black shrink-0">
+        Dismiss
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Viewport Shell (Supports Desktop vs Mobile Mode) -->
+  <div id="studioViewportShell" class="flex flex-col min-h-screen">
+
+    <!-- ========================================================= -->
+    <!-- TOP STUDIO CONSOLE HEADER                                 -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-purple-200 shadow-sm">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+        <!-- Brand & Cute Fluffy Duck Broadcast Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-yellow-100 via-yellow-200 to-purple-100 border border-purple-300 shadow-sm flex items-center justify-center shrink-0 overflow-hidden">
+            <!-- Cute Chubby Fluffy Duckling Wearing Pastel Purple Broadcast Headset -->
+            <svg viewBox="0 0 80 80" class="w-11 h-11" xmlns="http://www.w3.org/2000/svg" aria-label="Quack Intercom Cute Fluffy Duck">
+              <defs>
+                <radialGradient id="fluffyBodyGrad" cx="42%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#FFFDE7"/>
+                  <stop offset="55%" stop-color="#FEF08A"/>
+                  <stop offset="100%" stop-color="#FACC15"/>
+                </radialGradient>
+                <linearGradient id="headsetPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#A855F7"/>
+                  <stop offset="100%" stop-color="#4C1D95"/>
+                </linearGradient>
+                <linearGradient id="billOrange" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FDBA74"/>
+                  <stop offset="100%" stop-color="#F97316"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Headset Arch Behind Fluffy Tufts -->
+              <path d="M18 42 C18 16, 62 16, 62 42" fill="none" stroke="url(#headsetPurple)" stroke-width="5.2" stroke-linecap="round"/>
+              <path d="M21 40 C21 20, 59 20, 59 40" fill="none" stroke="#E9D5FF" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>
+
+              <!-- Fluffy Chubby Body & Cheeks -->
+              <ellipse cx="40" cy="56" rx="23" ry="17" fill="url(#fluffyBodyGrad)" stroke="#EAB308" stroke-width="1.2"/>
+              <!-- Little Fluffy Wing Tufts -->
+              <path d="M18 54 C14 50, 14 60, 20 62" fill="#FEF08A" stroke="#EAB308" stroke-width="1.1" stroke-linecap="round"/>
+              <path d="M62 54 C66 50, 66 60, 60 62" fill="#FEF08A" stroke="#EAB308" stroke-width="1.1" stroke-linecap="round"/>
+
+              <!-- Fluffy Round Head -->
+              <circle cx="40" cy="39" r="19" fill="url(#fluffyBodyGrad)" stroke="#EAB308" stroke-width="1.2"/>
+              <!-- Soft Crown Feather Tufts -->
+              <path d="M35 21 C32 14, 38 14, 39 20 C41 13, 47 15, 44 21 C47 17, 51 20, 47 23" fill="#FEF9C3" stroke="#EAB308" stroke-width="1.1" stroke-linejoin="round"/>
+              <!-- Fluffy Cheek Fur Puffs -->
+              <circle cx="23" cy="43" r="5" fill="#FEF9C3" opacity="0.75"/>
+              <circle cx="57" cy="43" r="5" fill="#FEF9C3" opacity="0.75"/>
+
+              <!-- Rosy Pastel Cheeks -->
+              <ellipse cx="27.5" cy="43.5" rx="4.2" ry="2.5" fill="#F9A8D4" opacity="0.65"/>
+              <ellipse cx="52.5" cy="43.5" rx="4.2" ry="2.5" fill="#F9A8D4" opacity="0.65"/>
+
+              <!-- Big Sparkling Cute Eyes -->
+              <circle cx="32.5" cy="37.5" r="3.4" fill="#2E1065"/>
+              <circle cx="47.5" cy="37.5" r="3.4" fill="#2E1065"/>
+              <circle cx="31.5" cy="36.3" r="1.25" fill="#FFFFFF"/>
+              <circle cx="46.5" cy="36.3" r="1.25" fill="#FFFFFF"/>
+              <circle cx="33.5" cy="38.8" r="0.65" fill="#FFFFFF" opacity="0.8"/>
+              <circle cx="48.5" cy="38.8" r="0.65" fill="#FFFFFF" opacity="0.8"/>
+
+              <!-- Cute Rounded Duck Bill -->
+              <ellipse cx="40" cy="44.2" rx="6.6" ry="3.6" fill="url(#billOrange)" stroke="#C2410C" stroke-width="1"/>
+              <path d="M35.5 44.2 Q40 46.8 44.5 44.2" fill="none" stroke="#9A3412" stroke-width="1" stroke-linecap="round"/>
+
+              <!-- Broadcast Earcups (Pastel Purple Studio Cans) -->
+              <rect x="13" y="34" width="7.5" height="15" rx="3.8" fill="url(#headsetPurple)" stroke="#3B0764" stroke-width="1.2"/>
+              <rect x="59.5" y="34" width="7.5" height="15" rx="3.8" fill="url(#headsetPurple)" stroke="#3B0764" stroke-width="1.2"/>
+              <rect x="14.7" y="37" width="2" height="9" rx="1" fill="#FEF08A" opacity="0.85"/>
+              <rect x="63.3" y="37" width="2" height="9" rx="1" fill="#FEF08A" opacity="0.85"/>
+
+              <!-- Articulated Boom Mic + Foam Windscreen -->
+              <path d="M17 47 C19 56, 28 56, 35.5 51.5" fill="none" stroke="#3B0764" stroke-width="2.2" stroke-linecap="round"/>
+              <ellipse cx="36.5" cy="51.2" rx="3.6" ry="2.5" fill="#4C1D95" stroke="#FEF08A" stroke-width="1"/>
+            </svg>
+          </div>
+
+          <div class="leading-tight">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-black tracking-tight text-purple-950">Quack Intercom</h1>
+              <span id="headerTxBadge" class="px-2 py-0.5 rounded-md font-mono text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
+                STANDBY
+              </span>
+            </div>
+            <p class="text-[11px] font-bold text-purple-700">Intercom by Haqu's Design</p>
+          </div>
+        </div>
+
+        <!-- Center Navigation Switcher: Keypanel | Quack Page | Deck & Companion -->
+        <nav class="flex items-center bg-purple-100/90 p-1 rounded-2xl border border-purple-200 gap-1">
+          <button type="button" id="navBtn-keypanel" onclick="switchView('keypanel')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 bg-purple-950 text-yellow-200 shadow-sm">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Keypanel</span>
+          </button>
+          <button type="button" id="navBtn-quack" onclick="switchView('quack')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 text-purple-900 hover:bg-white/70">
+            <i class="fa-solid fa-grip"></i>
+            <span>Quack Page</span>
+          </button>
+          <button type="button" id="navBtn-deck" onclick="switchView('deck')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 text-purple-900 hover:bg-white/70">
+            <i class="fa-solid fa-keyboard"></i>
+            <span>Deck &amp; Companion</span>
+          </button>
+        </nav>
+
+        <!-- Right Quick Controls: Audio & Multi-Out + Desktop/Mobile Toggle -->
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openAudioModal()" class="px-3 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-xs font-black shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-wave-square"></i>
+            <span>Audio &amp; Multi-Out</span>
+          </button>
+          <button type="button" onclick="toggleLayoutMode()" class="px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 text-xs font-black transition flex items-center gap-1.5" title="Switch between Windows Desktop and Mobile layout">
+            <i id="layoutModeIcon" class="fa-solid fa-mobile-screen-button text-purple-700"></i>
+            <span id="layoutModeLabel" class="hidden sm:inline">Mobile Mode</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN WORKSPACE BODY (SIDEBAR + ACTIVE VIEW)               -->
+    <!-- ========================================================= -->
+    <div id="studioBodyContainer" class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4 sm:gap-5">
+
+      <!-- ======================================================= -->
+      <!-- LEFT STUDIO CONTROL SIDEBAR                             -->
+      <!-- ======================================================= -->
+      <aside id="studioSidebar" class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+
+        <!-- 1. 1-PC Studio Host, Auto Local IP & Live Voice Mesh -->
+        <section class="bg-white/95 rounded-2xl border border-purple-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-black uppercase tracking-wider text-purple-950 flex items-center gap-2">
+              <i class="fa-solid fa-server text-purple-600"></i>
+              1-PC Studio Host &amp; Remote
+            </h2>
+            <span id="serverStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-purple-900 border border-yellow-300">
+              Local Ready
+            </span>
+          </div>
+
+          <!-- Auto-Detected IP & Remote Tunnel Readout -->
+          <div class="bg-yellow-50/90 border border-yellow-300 rounded-xl p-3 mb-3">
+            <div class="flex items-center justify-between text-[10px] font-extrabold text-purple-800 uppercase mb-1">
+              <span>Host IP / Remote Tunnel</span>
+              <button type="button" onclick="detectLocalIp(true)" class="text-purple-950 underline hover:text-purple-700 flex items-center gap-1">
+                <i class="fa-solid fa-rotate"></i> Re-Scan
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <code id="detectedIpText" class="font-mono text-sm font-black text-purple-950 truncate">Detecting...</code>
+              <button type="button" onclick="copyStudioEndpoint()" class="px-2.5 py-1 rounded-lg bg-purple-900 hover:bg-purple-800 text-yellow-200 text-[10px] font-extrabold shrink-0">
+                Copy WS
+              </button>
+            </div>
+            <div id="detectedWsPreview" class="font-mono text-[10px] text-purple-700 mt-1 truncate">ws://127.0.0.1:8765/quack-studio</div>
+          </div>
+
+          <!-- Logged-in Studio User Selector -->
+          <div class="flex items-center justify-between mb-1">
+            <label for="operatorSelect" class="block text-[10px] font-extrabold text-purple-900 uppercase tracking-wider">Logged-In Studio User</label>
+            <button type="button" onclick="openJoinModal(true)" class="text-[10px] font-black text-purple-700 hover:text-purple-950 underline">
+              Change Name
+            </button>
+          </div>
+          <select id="operatorSelect" onchange="setActiveOperator(this.value)" class="w-full rounded-xl border border-purple-300 bg-purple-50/70 px-3 py-2 text-xs font-bold text-purple-950 mb-3 focus:outline-none focus:ring-2 focus:ring-purple-400"></select>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="toggleServerConnection()" id="connectServerBtn" class="px-3 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-link"></i>
+              <span>Connect Host</span>
+            </button>
+            <button type="button" onclick="triggerAwarenessAlert('Incoming Call from ' + getActiveOperatorName(), true)" class="px-3 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-bell"></i>
+              <span>Test Call</span>
+            </button>
+          </div>
+
+          <!-- Real-Time Multi-Device Live Sync & Live Audio Mesh Readout -->
+          <div class="mt-3 pt-3 border-t border-purple-100 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-black uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
+                <span id="liveSyncDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>Live Sync &amp; Voice</span>
+              </span>
+              <span id="liveSyncCountBadge" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-purple-100 text-purple-900">
+                Connecting...
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-yellow-50/90 border border-yellow-300 rounded-xl px-2.5 py-1.5">
+              <span class="text-[10px] font-black text-purple-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-headset text-purple-700"></i>
+                <span>Live Audio Mesh</span>
+              </span>
+              <span id="liveVoiceMeshBadge" class="font-mono text-[10px] font-black text-purple-950">Ready (0 Peers)</span>
+            </div>
+            <div class="bg-purple-50/90 border border-purple-200 rounded-xl px-2.5 py-1.5">
+              <div class="text-[9px] font-extrabold uppercase text-purple-700">Device Session ID</div>
+              <div id="liveDeviceUserId" class="font-mono text-[10px] font-bold text-purple-950 break-all">Initializing...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Audio Quick Monitor, Master Volume & DSP Status -->
+        <section class="bg-white/95 rounded-2xl border border-purple-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-black uppercase tracking-wider text-purple-950 flex items-center gap-2">
+              <i class="fa-solid fa-microphone-lines text-purple-600"></i>
+              Audio &amp; DSP Monitor
+            </h2>
+            <button type="button" onclick="openAudioModal()" class="text-[10px] font-black text-purple-700 hover:text-purple-950 underline">
+              Setup I/O
+            </button>
+          </div>
+
+          <!-- TX Live VU Meter -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-extrabold text-purple-800 uppercase">
+              <span>TX Mic Level</span>
+              <span id="sidebarDspTag" class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-yellow-100 text-purple-900 border border-yellow-300">0ms • 48kHz HD</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-purple-100 overflow-hidden border border-purple-200">
+              <div id="sidebarVuFill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-yellow-400 to-purple-700 transition-all duration-75"></div>
+            </div>
+          </div>
+
+          <!-- Master Listen Volume -->
+          <div>
+            <div class="flex items-center justify-between text-[10px] font-extrabold text-purple-900 uppercase mb-1">
+              <span>Master Listen Volume</span>
+              <span id="sidebarMasterVolVal" class="font-mono">90%</span>
+            </div>
+            <input id="sidebarMasterVolSlider" type="range" min="0" max="100" value="90" oninput="setMasterVolume(this.value)" class="studio-fader w-full" />
+          </div>
+
+          <!-- Mic Mute & High-Awareness Toggle -->
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="micMuteBtn" onclick="toggleMicMute()" class="px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-300 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-microphone"></i>
+              <span>Mic Live</span>
+            </button>
+            <button type="button" id="awarenessToggleBtn" onclick="toggleAwarenessMode()" class="px-2.5 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-ear-listen"></i>
+              <span>Aware: ON</span>
+            </button>
+          </div>
+
+          <!-- Active Input / Multi-Output Summary -->
+          <div id="sidebarAudioSummary" class="text-[10px] font-semibold text-purple-800 bg-purple-50/80 border border-purple-100 rounded-xl px-2.5 py-2 leading-relaxed">
+            In: Default Mic • Out: 1 Output (Default)
+          </div>
+        </section>
+
+        <!-- 3. Studio Server People Roster -->
+        <section class="bg-white/95 rounded-2xl border border-purple-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-black uppercase tracking-wider text-purple-950 flex items-center gap-2">
+              <i class="fa-solid fa-users text-purple-600"></i>
+              Studio Server People
+              <span id="rosterCountBadge" class="px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-black">6</span>
+            </h2>
+            <button type="button" id="manageRosterBtn" onclick="openRosterModal()" class="hidden px-2.5 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[10px] font-black">
+              Manage
+            </button>
+          </div>
+          <div id="rosterList" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
+        </section>
+
+        <!-- 4. Admin Design Mode Side Button (Password: ttvkl2026) -->
+        <section class="bg-gradient-to-br from-purple-100 via-purple-50 to-yellow-100 rounded-2xl border border-purple-300 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-black uppercase tracking-wider text-purple-950">Admin &amp; Page Roles</span>
+            <span id="adminLockBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-white text-purple-900 border border-purple-300">
+              LOCKED
+            </span>
+          </div>
+          <p class="text-[11px] text-purple-800 leading-relaxed mb-3">
+            Unlock to assign Page Managers or roles, edit buttons, rename the Director, and configure multi-person groups.
+          </p>
+          <button type="button" id="adminToggleBtn" onclick="openAdminModal()" class="w-full py-2.5 px-3 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black shadow-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-lock"></i>
+            <span>Admin Design Mode</span>
+          </button>
+        </section>
+
+      </aside>
+
+      <!-- ======================================================= -->
+      <!-- RIGHT WORKSPACE VIEWS                                   -->
+      <!-- ======================================================= -->
+      <main class="flex-1 min-w-0 flex flex-col gap-4">
+
+        <!-- ===================================================== -->
+        <!-- VIEW 1: UNITY-STYLE STUDIO KEYPANEL                   -->
+        <!-- ===================================================== -->
+        <section id="view-keypanel" class="space-y-4">
+          <!-- Studio Action Bar (Hold Talk To All, Hold Reply, Quack Alert, Admin Add Buttons) -->
+          <div class="bg-white/95 rounded-2xl border border-purple-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="holdTalkAllBtn"
+                onmousedown="startTalkAll(event)" onmouseup="stopTalkAll()" onmouseleave="stopTalkAll()"
+                ontouchstart="startTalkAll(event)" ontouchend="stopTalkAll()" ontouchcancel="stopTalkAll()"
+                class="ptt-trigger-btn px-4 py-2.5 rounded-xl bg-yellow-300 hover:bg-yellow-400 text-purple-950 border-2 border-yellow-500 text-xs font-black shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn"></i>
+                <span>Hold Talk To All</span>
+              </button>
+
+              <button type="button" id="replyTalkBtn"
+                onmousedown="startReplyTalk(event)" onmouseup="stopReplyTalk()" onmouseleave="stopReplyTalk()"
+                ontouchstart="startReplyTalk(event)" ontouchend="stopReplyTalk()" ontouchcancel="stopReplyTalk()"
+                class="ptt-trigger-btn px-3.5 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 text-xs font-black flex items-center gap-2">
+                <i class="fa-solid fa-reply"></i>
+                <span>Hold Reply: <strong id="replyCallerName">Person 1 (Aiman)</strong></span>
+              </button>
+
+              <button type="button" onclick="sendQuackCue()" class="px-3.5 py-2.5 rounded-xl bg-yellow-100 hover:bg-yellow-200 text-purple-950 border border-yellow-300 text-xs font-black flex items-center gap-1.5">
+                <i class="fa-solid fa-bell-concierge"></i>
+                <span>Quack Cue</span>
+              </button>
+            </div>
+
+            <!-- Admin / Page Manager Creation Buttons -->
+            <div class="flex items-center gap-2">
+              <button type="button" id="addButtonBtn" onclick="addNewButtonSlot('single')" class="hidden px-3 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-xs font-black flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i>
+                <span>Add Button</span>
+              </button>
+              <button type="button" id="addGroupBtn" onclick="addNewButtonSlot('group')" class="hidden px-3 py-2 rounded-xl bg-yellow-300 hover:bg-yellow-400 text-purple-950 border border-yellow-500 text-xs font-black flex items-center gap-1.5">
+                <i class="fa-solid fa-people-group"></i>
+                <span>+ Group Button</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Push-To-Talk Notice Strip -->
+          <div class="flex items-center justify-between px-1 text-[11px] font-bold text-purple-800">
+            <span class="flex items-center gap-1.5">
+              <i class="fa-solid fa-hand-pointer text-purple-600"></i>
+              Momentary Push-To-Talk (PTT): Press &amp; hold any button (or Stream Deck key 1–9) to transmit live voice.
+            </span>
+            <span class="hidden sm:inline font-mono text-[10px] text-purple-700">ZERO-DELAY 48KHZ • ANTI-CRACKLE</span>
+          </div>
+
+          <!-- Dynamic Keypanel Matrix Grid -->
+          <div id="keypanelGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 2: QUACK PAGE (ONLY DESTINATION NAMES, PTT ONLY) -->
+        <!-- ===================================================== -->
+        <section id="view-quack" class="hidden">
+          <div id="quackOnlyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 3: 1-CLICK STREAM DECK & BITFOCUS COMPANION PAGE -->
+        <!-- ===================================================== -->
+        <section id="view-deck" class="hidden space-y-4">
+          <div class="bg-white/95 rounded-2xl border border-purple-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-black text-purple-950 flex items-center gap-2">
+                  <i class="fa-solid fa-keyboard text-purple-600"></i>
+                  1-Click Stream Deck, Bitfocus Companion &amp; 1-PC Host
+                </h2>
+                <p class="text-xs text-purple-700 font-medium">
+                  Connect your Elgato Stream Deck, Bitfocus Companion, or host on 1 Windows PC so your phone connects from any internet provider.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="pairStreamDeckOneClick()" class="px-3.5 py-2 rounded-xl bg-yellow-300 hover:bg-yellow-400 text-purple-950 border border-yellow-500 text-xs font-black flex items-center gap-1.5">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span>1-Click Pair Stream Deck</span>
+                </button>
+                <button type="button" onclick="downloadCompanionProfile()" class="px-3.5 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-xs font-black flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-arrow-down"></i>
+                  <span>Download Companion JSON</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 1-PC Host Endpoint & Companion Payloads -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-black uppercase text-purple-950">1-PC Host / Remote Tunnel URL (Works on 4G/5G)</span>
+                  <span id="deckPairStatus" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-yellow-200 text-purple-950">READY</span>
+                </div>
+                <div class="space-y-2">
+                  <div class="flex gap-2">
+                    <input id="remoteServerUrlInput" type="text" placeholder="Optional Remote Tunnel: wss://your-pc.trycloudflare.com/quack-studio" class="flex-1 rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-[11px] font-bold text-purple-950" />
+                    <button type="button" onclick="applyRemoteUrlOverride()" class="px-3 py-2 rounded-xl bg-yellow-300 hover:bg-yellow-400 text-purple-950 border border-yellow-500 text-xs font-black shrink-0">
+                      Use URL
+                    </button>
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="customServerIpInput" type="text" placeholder="192.168.1.100" class="flex-1 rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-xs font-bold text-purple-950" />
+                    <input id="customServerPortInput" type="text" value="8765" class="w-20 rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-xs font-bold text-purple-950" />
+                    <button type="button" onclick="applyCustomServerEndpoint()" class="px-3 py-2 rounded-xl bg-purple-900 text-yellow-200 text-xs font-extrabold hover:bg-purple-800">
+                      Set LAN
+                    </button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-purple-200">
+                  <code id="companionEndpointCode" class="font-mono text-xs font-bold text-purple-900 truncate">ws://127.0.0.1:8765/quack-studio</code>
+                  <button type="button" onclick="copyStudioEndpoint()" class="text-[11px] font-extrabold text-purple-800 hover:text-purple-950 underline shrink-0">Copy</button>
+                </div>
+                <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[10px] font-semibold text-purple-800">Host on 1 PC &amp; access from any phone network (zero npm install):</span>
+                  <button type="button" onclick="downloadOnePcServerScript()" class="px-3 py-1.5 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-[11px] font-black flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download 1-PC Host (quack-server.js)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Companion Generic WebSocket JSON Reference -->
+              <div class="bg-yellow-50 border border-yellow-300 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-black uppercase text-purple-950">Bitfocus Companion PTT Payloads</span>
+                  <button type="button" onclick="copyCompanionProfile()" class="px-2.5 py-1 rounded-lg bg-purple-900 text-yellow-200 text-[10px] font-black">
+                    Copy Full JSON
+                  </button>
+                </div>
+                <p class="text-[11px] text-purple-800 leading-relaxed">
+                  Add a <strong>Generic WebSocket</strong> connection in Companion pointing to the URL on the left, then assign Press &amp; Release actions:
+                </p>
+                <pre class="bg-purple-950 text-yellow-200 rounded-xl p-3 text-[11px] font-mono overflow-x-auto leading-relaxed">Press Action:   {"action":"ptt_down","buttonId":"btn-a"}
+Release Action: {"action":"ptt_up","buttonId":"btn-a"}
+Mic Mute:       {"action":"toggle_mic_mute"}</pre>
+              </div>
+            </div>
+
+            <!-- Live Key-Binding & PTT Test Grid -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-xs font-black uppercase tracking-wider text-purple-950">Stream Deck Key Bindings &amp; Live PTT Test</h3>
+                <span class="text-[11px] font-semibold text-purple-700">Hotkey <code>M</code> toggles Mic Mute</span>
+              </div>
+              <div id="deckBindingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-purple-200 bg-white/80 py-3 px-4 mt-auto">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-purple-800">
+        <span>Quack Intercom • Intercom by Haqu's Design</span>
+        <span class="font-mono text-[10px] text-purple-700">48kHz Zero-Delay Multi-Output • Live WebRTC Mesh • PTT Studio Console</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ADMIN DESIGN MODE PASSWORD (ttvkl2026)           -->
+  <!-- ========================================================= -->
+  <div id="adminModal" class="hidden fixed inset-0 bg-purple-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-purple-300 max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-purple-950 flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-purple-700"></i>
+          Admin Design Mode
+        </h3>
+        <button type="button" onclick="closeAdminModal()" class="text-purple-700 hover:text-purple-950 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-purple-800">Enter the studio admin password to unlock full button design, Director editing, and Page Manager role controls.</p>
+      <div>
+        <label for="adminPasswordInput" class="block text-[11px] font-black uppercase text-purple-900 mb-1">Admin Password</label>
+        <input id="adminPasswordInput" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter') verifyAdminPassword()" class="w-full rounded-xl border border-purple-300 bg-purple-50/50 px-3.5 py-2.5 text-sm font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        <p id="adminPasswordError" class="hidden text-xs font-bold text-rose-600 mt-1.5">Incorrect password. Please try again.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-900 text-xs font-extrabold">Cancel</button>
+        <button type="button" onclick="verifyAdminPassword()" class="px-4 py-2 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: EDIT & ASSIGN BUTTON (TYPE NAME + MULTI-GROUP)   -->
+  <!-- ========================================================= -->
+  <div id="editButtonModal" class="hidden fixed inset-0 bg-purple-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-purple-300 max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="editButtonModalTitle" class="text-lg font-black text-purple-950">Edit &amp; Assign Button</h3>
+        <button type="button" onclick="closeEditButtonModal()" class="text-purple-700 hover:text-purple-950 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Directly Type Button Name -->
+        <div>
+          <label for="editBtnLabelInput" class="block text-[11px] font-black uppercase text-purple-900 mb-1">Button Name (Type Freely)</label>
+          <input id="editBtnLabelInput" type="text" placeholder="e.g. Button A, Cam 1, Audio Booth" class="w-full rounded-xl border border-purple-300 bg-purple-50/40 px-3.5 py-2.5 text-sm font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+
+        <!-- Target Routing Mode -->
+        <div>
+          <label for="editBtnModeSelect" class="block text-[11px] font-black uppercase text-purple-900 mb-1">Button Talk Mode</label>
+          <select id="editBtnModeSelect" onchange="toggleEditModeSections()" class="w-full rounded-xl border border-purple-300 bg-yellow-50/80 px-3 py-2.5 text-xs font-extrabold text-purple-950">
+            <option value="single">Single Person / Destination (Type or Pick)</option>
+            <option value="group">Multi-Person Group (Pick Who To Talk To)</option>
+            <option value="all">ALL STUDIO CALL (Partyline Broadcast)</option>
+          </select>
+        </div>
+
+        <!-- Single Person Mode Section -->
+        <div id="editSingleSection" class="bg-purple-50/70 border border-purple-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="editBtnTargetNameInput" class="text-[11px] font-black uppercase text-purple-900">Person / Destination Name (Type Freely)</label>
+            <button type="button" onclick="quickAddTypedPersonToRoster()" class="px-2 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[10px] font-black">
+              + New Person
+            </button>
+          </div>
+          <input id="editBtnTargetNameInput" type="text" placeholder="Type person name (e.g. Person 1 (Aiman))" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-950" />
+          <input id="editBtnTargetRoleInput" type="text" placeholder="Optional Role / Station (e.g. Camera 1)" class="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs font-semibold text-purple-900" />
+
+          <div>
+            <label for="editBtnRosterQuickPick" class="block text-[10px] font-extrabold uppercase text-purple-700 mb-1">Or Quick Pick From Studio Server Roster</label>
+            <select id="editBtnRosterQuickPick" onchange="applyRosterQuickPick(this.value)" class="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs font-bold text-purple-950"></select>
+          </div>
+        </div>
+
+        <!-- Multi-Person Group Mode Section -->
+        <div id="editGroupSection" class="hidden bg-yellow-50 border border-yellow-300 rounded-2xl p-3.5 space-y-2.5">
+          <div>
+            <label for="editBtnGroupTitleInput" class="block text-[11px] font-black uppercase text-purple-900 mb-1">Group Display Name</label>
+            <input id="editBtnGroupTitleInput" type="text" placeholder="e.g. Camera Crew, Audio + Graphics" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-950" />
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase text-purple-900">Select Who This Button Talks To:</span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="setAllGroupCheckboxes(true)" class="px-2 py-0.5 rounded bg-purple-900 text-yellow-200 text-[10px] font-bold">All</button>
+              <button type="button" onclick="setAllGroupCheckboxes(false)" class="px-2 py-0.5 rounded bg-purple-200 text-purple-900 text-[10px] font-bold">Clear</button>
+            </div>
+          </div>
+          <div id="editGroupChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- Stream Deck Hotkey -->
+        <div>
+          <label for="editBtnHotkeyInput" class="block text-[11px] font-black uppercase text-purple-900 mb-1">Stream Deck / Keyboard Hotkey</label>
+          <input id="editBtnHotkeyInput" type="text" maxlength="10" placeholder="e.g. 1, 2, F1" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-xs font-bold text-purple-950" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-purple-100">
+        <button type="button" onclick="deleteEditingButton()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-black">
+          <i class="fa-solid fa-trash mr-1"></i> Delete Button
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeEditButtonModal()" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-900 text-xs font-extrabold">Cancel</button>
+          <button type="button" onclick="saveEditingButton()" class="px-5 py-2 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: MANAGE STUDIO PEOPLE, ROLES & PAGE MANAGER       -->
+  <!-- ========================================================= -->
+  <div id="rosterModal" class="hidden fixed inset-0 bg-purple-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-purple-300 max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-black text-purple-950 flex items-center gap-2">
+            <i class="fa-solid fa-users-gear text-purple-700"></i>
+            Manage Studio People, Roles &amp; Page Manager
+          </h3>
+          <p class="text-[11px] text-purple-700 font-medium">Set each person's position and page role (Admin / Page Manager / Director / Crew). Changes sync live to every connected device.</p>
+        </div>
+        <button type="button" onclick="closeRosterModal()" class="text-purple-700 hover:text-purple-950 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Editable People Rows -->
+      <div id="rosterEditorList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+
+      <!-- Add New Person -->
+      <div class="bg-yellow-50 border border-yellow-300 rounded-2xl p-3.5 space-y-2">
+        <div class="text-[11px] font-black uppercase text-purple-950">Add New Person to Studio Server</div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="newPersonNameInput" type="text" placeholder="Name (e.g. Person 6 (Zaki))" class="sm:col-span-4 rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-950" />
+          <input id="newPersonRoleInput" type="text" placeholder="Position (e.g. Lighting)" class="sm:col-span-3 rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-semibold text-purple-950" />
+          <select id="newPersonPermInput" class="sm:col-span-3 rounded-xl border border-purple-300 bg-white px-2.5 py-2 text-xs font-bold text-purple-950">
+            <option value="crew">Role: Crew</option>
+            <option value="director">Role: Director</option>
+            <option value="manager">Role: Page Manager</option>
+            <option value="admin">Role: Studio Admin</option>
+          </select>
+          <button type="button" onclick="addPersonFromRosterModal()" class="sm:col-span-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-xs font-black px-3 py-2">
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeRosterModal()" class="px-5 py-2 rounded-xl bg-purple-950 text-yellow-200 text-xs font-black">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: AUDIO HARDWARE, SIMULTANEOUS MULTI-OUT & 0MS DSP -->
+  <!-- ========================================================= -->
+  <div id="audioModal" class="hidden fixed inset-0 bg-purple-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-purple-300 max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-black text-purple-950 flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-purple-700"></i>
+            PC Audio I/O, Simultaneous Multi-Output &amp; 0ms HD DSP
+          </h3>
+          <p class="text-[11px] text-purple-700 font-medium">Auto-detects all PC microphones, audio interfaces, headsets &amp; speakers with zero-crackle 48kHz routing.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="initMicEngineBtn" onclick="startLiveAudioEngine()" class="px-3 py-1.5 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-xs font-black">
+            Start Live Mic DSP
+          </button>
+          <button type="button" onclick="closeAudioModal()" class="text-purple-700 hover:text-purple-950 text-lg px-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <!-- Hardware Scan Strip -->
+      <div class="bg-yellow-50 border border-yellow-300 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-bold text-purple-950 flex items-center gap-2">
+          <i class="fa-solid fa-usb text-purple-700"></i>
+          <span id="audioHardwareCountLabel">Scanning connected PC microphones &amp; speakers...</span>
+        </div>
+        <button type="button" onclick="scanAudioDevices(true)" class="px-3 py-1.5 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black flex items-center gap-1.5">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>Unlock &amp; Scan All PC Audio I/O</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Left Column: Mic Input + Simultaneous Multi-Output Speakers -->
+        <div class="space-y-4">
+          <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-3.5 space-y-2">
+            <label for="audioInputSelect" class="block text-[11px] font-black uppercase text-purple-950">Audio Input Source (Mic / Interface)</label>
+            <select id="audioInputSelect" onchange="selectAudioInput(this.value)" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-950"></select>
+            <div class="space-y-1 pt-1">
+              <div class="flex justify-between text-[10px] font-extrabold text-purple-800 uppercase">
+                <span>Live Mic VU Meter</span>
+                <span id="modalVuPercent" class="font-mono">0%</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-purple-200 overflow-hidden">
+                <div id="modalVuFill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-yellow-400 to-purple-700 transition-all duration-75"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simultaneous Multi-Output Speaker Matrix -->
+          <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-black uppercase text-purple-950">Simultaneous Multi-Output Speakers</div>
+                <div class="text-[10px] font-semibold text-purple-700">Check multiple devices to hear intercom on all at once</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="promptAddSpeakerDevice()" class="px-2 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[10px] font-black">+ Add Speaker</button>
+                <button type="button" onclick="selectAllOutputDevices()" class="px-2 py-1 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-950 text-[10px] font-black">All</button>
+                <button type="button" onclick="testAllSelectedOutputs()" class="px-2 py-1 rounded-lg bg-purple-900 hover:bg-purple-800 text-yellow-200 text-[10px] font-black">Test All</button>
+              </div>
+            </div>
+            <div id="multiOutputList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Real-Time Zero-Delay DSP Controls -->
+        <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-4 space-y-3.5">
+          <div class="text-[11px] font-black uppercase text-purple-950 flex items-center justify-between">
+            <span>Unity-Style Real-Time Audio DSP</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">ANTI-CRACKLE ON</span>
+          </div>
+
+          <!-- Mic Gain -->
+          <div>
+            <div class="flex justify-between text-xs font-extrabold text-purple-950 mb-1">
+              <span>Mic Gain</span>
+              <span id="micGainVal" class="font-mono">100%</span>
+            </div>
+            <input id="micGainSlider" type="range" min="0" max="200" value="100" oninput="setMicGain(this.value)" class="studio-fader w-full" />
+          </div>
+
+          <!-- Audio Delay (0 ms Default) -->
+          <div>
+            <div class="flex justify-between text-xs font-extrabold text-purple-950 mb-1">
+              <span>Audio Delay (ms)</span>
+              <span id="delayMsVal" class="font-mono">0 ms (Direct)</span>
+            </div>
+            <input id="delayMsSlider" type="range" min="0" max="1000" step="10" value="0" oninput="setAudioDelayMs(this.value)" class="studio-fader w-full" />
+          </div>
+
+          <!-- Voice Mod -->
+          <div>
+            <label for="voiceModSelect" class="block text-xs font-extrabold text-purple-950 mb-1">Voice Mod</label>
+            <select id="voiceModSelect" onchange="setVoiceMod(this.value)" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-950">
+              <option value="clean">Clean HD Broadcast (Recommended)</option>
+              <option value="walkie">Walkie-Talkie Studio Radio</option>
+              <option value="quack">Quack Duck Voice Mod</option>
+              <option value="deep">Deep Director Tone</option>
+              <option value="robot">Cyber Intercom Robot</option>
+            </select>
+          </div>
+
+          <!-- DSP Checkboxes -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label class="flex items-center gap-2 bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs font-bold text-purple-950 cursor-pointer">
+              <input id="echoCancelCheck" type="checkbox" checked onchange="toggleAudioConstraint('echoCancellation', this.checked)" class="accent-purple-900 w-4 h-4" />
+              <span>Echo Cancellation</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs font-bold text-purple-950 cursor-pointer">
+              <input id="noiseSuppressCheck" type="checkbox" checked onchange="toggleAudioConstraint('noiseSuppression', this.checked)" class="accent-purple-900 w-4 h-4" />
+              <span>Noise Filter</span>
+            </label>
+            <label class="flex items-center gap-2 bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs font-bold text-purple-950 cursor-pointer">
+              <input id="autoGainCheck" type="checkbox" onchange="toggleAudioConstraint('autoGainControl', this.checked)" class="accent-purple-900 w-4 h-4" />
+              <span>Auto Gain</span>
+            </label>
+            <label class="flex items-center gap-2 bg-yellow-100 border border-yellow-400 rounded-xl px-3 py-2 text-xs font-black text-purple-950 cursor-pointer">
+              <input id="selfMonitorCheck" type="checkbox" onchange="toggleSelfMonitor(this.checked)" class="accent-purple-900 w-4 h-4" />
+              <span>Self-Monitor</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-purple-100">
+        <button type="button" onclick="closeAudioModal()" class="px-5 py-2 rounded-xl bg-purple-950 text-yellow-200 text-xs font-black">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: REQUIRED DEVICE NAME ENTRY (AUTO-SYNC + LIVE)    -->
+  <!-- ========================================================= -->
+  <div id="joinStudioModal" class="hidden fixed inset-0 bg-purple-950/65 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-purple-300 max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-yellow-100 to-purple-100 border border-purple-300 flex items-center justify-center text-purple-900 text-lg shrink-0">
+            <i class="fa-solid fa-headset"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-black text-purple-950 leading-tight">Join Quack Intercom</h3>
+            <p class="text-[11px] font-bold text-purple-700">Intercom by Haqu's Design • Live Studio Audio</p>
+          </div>
+        </div>
+        <button type="button" id="closeJoinModalBtn" onclick="closeJoinModal()" class="hidden text-purple-700 hover:text-purple-950 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <p class="text-xs text-purple-800 leading-relaxed">
+        Enter your name to join the studio server. Your name automatically updates on every connected device and activates live 0ms audio.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="joinNameInput" class="block text-[11px] font-black text-purple-900 uppercase tracking-wider mb-1">Your Name (Required)</label>
+          <input id="joinNameInput" type="text" placeholder="e.g. Aiman, Cam 2, Haqu Phone" onkeydown="if(event.key==='Enter') submitJoinStudio()" class="w-full rounded-xl border-2 border-purple-300 bg-purple-50/50 px-3.5 py-2.5 text-sm font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label for="joinPositionInput" class="block text-[11px] font-black text-purple-900 uppercase tracking-wider mb-1">Studio Position / Station (Optional)</label>
+          <input id="joinPositionInput" type="text" placeholder="e.g. Camera 1, Mobile Phone, Floor Manager" onkeydown="if(event.key==='Enter') submitJoinStudio()" class="w-full rounded-xl border border-purple-300 bg-white px-3.5 py-2 text-xs font-semibold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-400" />
+        </div>
+        <div>
+          <label for="joinExistingSelect" class="block text-[10px] font-black text-purple-700 uppercase tracking-wider mb-1">Or Claim an Existing Studio Slot</label>
+          <select id="joinExistingSelect" onchange="fillJoinFromExisting(this.value)" class="w-full rounded-xl border border-purple-200 bg-yellow-50/80 px-3 py-2 text-xs font-bold text-purple-950"></select>
+        </div>
+        <p id="joinNameError" class="hidden text-xs font-bold text-rose-600">Please enter your name before joining the studio.</p>
+      </div>
+
+      <button type="button" onclick="submitJoinStudio()" class="w-full py-3 px-4 rounded-2xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-sm font-black shadow-md transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-microphone-lines"></i>
+        <span>Join Studio &amp; Go Live</span>
+      </button>
+      <p class="text-[10px] text-center text-purple-600 font-semibold">
+        Audio streams live peer-to-peer with 0ms anti-crackle DSP across Wi-Fi &amp; mobile data.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Mounted DOM Container for Simultaneous Multi-Output Audio Sinks & Remote Live Streams -->
+  <div id="hiddenAudioSinks" class="hidden" aria-hidden="true"></div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN INTERCOM, AUDIO ENGINE & WEBRTC SCRIPT               -->
+  <!-- ========================================================= -->
+  <script>
+    const ADMIN_PASSWORD = 'ttvkl2026';
+
+    const state = {
+      currentView: 'keypanel',      // 'keypanel' | 'quack' | 'deck'
+      layoutMode: 'desktop',        // 'desktop' | 'mobile'
+      adminUnlocked: false,
+      localIp: '127.0.0.1',
+      serverPort: '8765',
+      customServerUrl: '',
+      hasJoinedThisDevice: false,
+      wsConnected: false,
+      wsSocket: null,
+      activeOperatorId: 'director',
+      awarenessMode: true,
+      micMuted: false,
+      lastCallerName: 'Person 1 (Aiman)',
+      editingButtonId: null,
+      bindingKeyForButtonId: null,
+      activeTalkIds: new Set(),
+      talkAllActive: false,
+      replyTalkActive: false,
+      liveSync: {
+        connected: false,
+        userId: 'dev-' + Math.random().toString(36).slice(2, 10),
+        onlineCount: 1,
+        remoteTalkers: {},
+        lastAlertId: null,
+        applyingRemote: false
+      },
+
+      roster: [
+        { id: 'director', name: 'Director (Me)', role: 'Show Caller', permissionRole: 'admin' },
+        { id: 'p1', name: 'Person 1 (Aiman)', role: 'Camera 1', permissionRole: 'crew' },
+        { id: 'p2', name: 'Person 2 (Sara)', role: 'Audio A1', permissionRole: 'manager' },
+        { id: 'p3', name: 'Person 3 (Hakim)', role: 'Floor Manager', permissionRole: 'crew' },
+        { id: 'p4', name: 'Person 4 (Nadia)', role: 'Graphics / CG', permissionRole: 'crew' },
+        { id: 'p5', name: 'Person 5 (Amir)', role: 'vMix / Switcher', permissionRole: 'crew' }
+      ],
+
+      buttons: [
+        { id: 'btn-a', label: 'Button A', mode: 'single', targetName: 'Person 1 (Aiman)', targetRole: 'Camera 1', groupIds: [], groupTitle: '', hotkey: '1', listenVol: 90, listenMuted: false },
+        { id: 'btn-b', label: 'Button B', mode: 'single', targetName: 'Person 2 (Sara)', targetRole: 'Audio A1', groupIds: [], groupTitle: '', hotkey: '2', listenVol: 90, listenMuted: false },
+        { id: 'btn-c', label: 'Button C', mode: 'single', targetName: 'Person 3 (Hakim)', targetRole: 'Floor Manager', groupIds: [], groupTitle: '', hotkey: '3', listenVol: 90, listenMuted: false },
+        { id: 'btn-d', label: 'Button D', mode: 'single', targetName: 'Person 4 (Nadia)', targetRole: 'Graphics / CG', groupIds: [], groupTitle: '', hotkey: '4', listenVol: 90, listenMuted: false },
+        { id: 'btn-e', label: 'Button E', mode: 'single', targetName: 'Person 5 (Amir)', targetRole: 'vMix / Switcher', groupIds: [], groupTitle: '', hotkey: '5', listenVol: 90, listenMuted: false },
+        { id: 'btn-all', label: 'Studio Bus', mode: 'all', targetName: 'ALL STUDIO CALL', targetRole: 'Partyline Broadcast', groupIds: [], groupTitle: '', hotkey: '6', listenVol: 95, listenMuted: false }
+      ],
+
+      audio: {
+        inputDeviceId: 'default',
+        outputDeviceIds: ['default'],
+        outputVolumes: { default: 100 },
+        availableInputs: [],
+        availableOutputs: [],
+        masterVolume: 90,
+        micGain: 100,
+        delayMs: 0,
+        voiceMod: 'clean',
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: false,
+        selfMonitor: false
+      }
+    };
+
+    const audioEngine = {
+      ctx: null,
+      stream: null,
+      sourceNode: null,
+      highPassNode: null,
+      clarityEqNode: null,
+      modFilterNode: null,
+      modOscNode: null,
+      modGainNode: null,
+      micGainNode: null,
+      delayNode: null,
+      limiterNode: null,
+      analyserNode: null,
+      txGateNode: null,
+      txStreamDest: null,
+      selfMonitorGainNode: null,
+      masterBusNode: null,
+      multiOutDestNode: null,
+      outputSinkElements: new Map(), // deviceId -> { el: HTMLAudioElement, status: string }
+      remotePeerAudio: new Map(),    // peerUid -> { el, sourceNode, gainNode, stream }
+      vuRafId: null,
+      active: false
+    };
+
+    const localTabChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('quack-intercom-live-sync') : null;
+    if (localTabChannel) {
+      localTabChannel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.senderId === state.liveSync.userId) return;
+        if (msg.type === 'studio_state_sync' && msg.data) {
+          applySharedStudioConfig(msg.data, true);
+        } else if (msg.type === 'live_activity' && msg.data) {
+          applyRemoteLiveActivity(msg.data);
+        } else if (msg.type === 'rtc_signal' && msg.to === state.liveSync.userId) {
+          rtcManager.handleSignal(msg.from, msg.payload);
+        }
+      };
+    }
+
+    /* =========================================================================
+       UTILITIES & TOAST NOTIFICATIONS
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-2.5 rounded-2xl bg-purple-950 text-yellow-200 border border-yellow-300 shadow-xl text-xs font-extrabold max-w-xs transition-all duration-200';
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copied to clipboard');
+      } catch (e) {
+        showToast('Could not copy automatically');
+      }
+      ta.remove();
+    }
+
+    /* =========================================================================
+       AUDIO ENGINE: ZERO-DELAY 48KHZ ANTI-CRACKLE DSP + MULTI-OUTPUT SINKS
+       ========================================================================= */
+    function ensureAudioContext() {
+      if (!audioEngine.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        audioEngine.ctx = new AudioCtx({ latencyHint: 'interactive', sampleRate: 48000 });
+        audioEngine.masterBusNode = audioEngine.ctx.createGain();
+        audioEngine.masterBusNode.gain.value = state.audio.masterVolume / 100;
+        audioEngine.multiOutDestNode = audioEngine.ctx.createMediaStreamDestination();
+        audioEngine.masterBusNode.connect(audioEngine.multiOutDestNode);
+      }
+      if (audioEngine.ctx.state === 'suspended') {
+        audioEngine.ctx.resume().catch(() => {});
+      }
+      return audioEngine.ctx;
+    }
+
+    function stopExistingMicChain() {
+      if (audioEngine.modOscNode) {
+        try { audioEngine.modOscNode.stop(); audioEngine.modOscNode.disconnect(); } catch (e) {}
+        audioEngine.modOscNode = null;
+      }
+      ['sourceNode', 'highPassNode', 'clarityEqNode', 'modFilterNode', 'modGainNode', 'micGainNode', 'delayNode', 'limiterNode', 'analyserNode', 'txGateNode', 'selfMonitorGainNode'].forEach((key) => {
+        if (audioEngine[key]) {
+          try { audioEngine[key].disconnect(); } catch (e) {}
+          audioEngine[key] = null;
+        }
+      });
+      if (audioEngine.stream) {
+        audioEngine.stream.getTracks().forEach((t) => t.stop());
+        audioEngine.stream = null;
+      }
+    }
+
+    async function startLiveAudioEngine() {
+      const ctx = ensureAudioContext();
+      if (!ctx) {
+        showToast('Web Audio API is not supported in this browser');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microphone capture requires HTTPS or localhost');
+        return;
+      }
+
+      stopExistingMicChain();
+
+      const audioConstraints = {
+        echoCancellation: state.audio.echoCancellation,
+        noiseSuppression: state.audio.noiseSuppression,
+        autoGainControl: state.audio.autoGainControl,
+        sampleRate: 48000,
+        channelCount: 1
+      };
+      if (state.audio.inputDeviceId && state.audio.inputDeviceId !== 'default') {
+        audioConstraints.deviceId = { ideal: state.audio.inputDeviceId };
+      }
+
+      try {
+        audioEngine.stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+        audioEngine.sourceNode = ctx.createMediaStreamSource(audioEngine.stream);
+
+        // 1. 85Hz Rumble High-Pass Filter (eliminates desk thumps & plosives)
+        audioEngine.highPassNode = ctx.createBiquadFilter();
+        audioEngine.highPassNode.type = 'highpass';
+        audioEngine.highPassNode.frequency.value = 85;
+
+        // 2. HD Vocal Clarity Peaking EQ (+3.5dB @ 3.2kHz)
+        audioEngine.clarityEqNode = ctx.createBiquadFilter();
+        audioEngine.clarityEqNode.type = 'peaking';
+        audioEngine.clarityEqNode.frequency.value = 3200;
+        audioEngine.clarityEqNode.Q.value = 1.1;
+        audioEngine.clarityEqNode.gain.value = 3.5;
+
+        // 3. Voice Mod Filter Stage
+        audioEngine.modFilterNode = ctx.createBiquadFilter();
+        audioEngine.modFilterNode.type = 'allpass';
+
+        // 4. Mic Gain Stage
+        audioEngine.micGainNode = ctx.createGain();
+        audioEngine.micGainNode.gain.value = state.micMuted ? 0 : (state.audio.micGain / 100);
+
+        // 5. Delay Line (0 ms direct by default)
+        audioEngine.delayNode = ctx.createDelay(1.2);
+        audioEngine.delayNode.delayTime.value = Math.max(0, state.audio.delayMs / 1000);
+
+        // 6. Anti-Crackle Soft Brickwall Limiter
+        audioEngine.limiterNode = ctx.createDynamicsCompressor();
+        audioEngine.limiterNode.threshold.value = -4;
+        audioEngine.limiterNode.knee.value = 6;
+        audioEngine.limiterNode.ratio.value = 12;
+        audioEngine.limiterNode.attack.value = 0.002;
+        audioEngine.limiterNode.release.value = 0.09;
+
+        // 7. Live VU Analyser
+        audioEngine.analyserNode = ctx.createAnalyser();
+        audioEngine.analyserNode.fftSize = 256;
+        audioEngine.analyserNode.smoothingTimeConstant = 0.75;
+
+        // 8. Live PTT Transmit Gate -> Processed WebRTC Voice Out Stream
+        audioEngine.txGateNode = ctx.createGain();
+        audioEngine.txGateNode.gain.value = isCurrentlyTransmitting() ? 1.0 : 0.0;
+        if (!audioEngine.txStreamDest) {
+          audioEngine.txStreamDest = ctx.createMediaStreamDestination();
+        }
+
+        // 9. Self-Monitor Routing to Multi-Output Master Bus
+        audioEngine.selfMonitorGainNode = ctx.createGain();
+        audioEngine.selfMonitorGainNode.gain.value = state.audio.selfMonitor ? 0.9 : 0;
+
+        audioEngine.sourceNode.connect(audioEngine.highPassNode);
+        audioEngine.highPassNode.connect(audioEngine.clarityEqNode);
+        audioEngine.clarityEqNode.connect(audioEngine.modFilterNode);
+        audioEngine.modFilterNode.connect(audioEngine.micGainNode);
+        audioEngine.micGainNode.connect(audioEngine.delayNode);
+        audioEngine.delayNode.connect(audioEngine.limiterNode);
+        audioEngine.limiterNode.connect(audioEngine.analyserNode);
+        audioEngine.analyserNode.connect(audioEngine.txGateNode);
+        audioEngine.txGateNode.connect(audioEngine.txStreamDest);
+        audioEngine.analyserNode.connect(audioEngine.selfMonitorGainNode);
+        audioEngine.selfMonitorGainNode.connect(audioEngine.masterBusNode);
+
+        applyVoiceModDsp();
+        audioEngine.active = true;
+
+        const btn = document.getElementById('initMicEngineBtn');
+        if (btn) {
+          btn.textContent = 'Mic DSP Active';
+          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-700';
+        }
+
+        await rebuildMultiOutputSinks();
+        await resumeAllOutputSinks();
+        rtcManager.attachLocalTrackToAllPeers();
+        startVuMeterLoop();
+        await scanAudioDevices(false);
+        showToast('48kHz Zero-Delay Live Voice & Mic DSP Active');
+      } catch (err) {
+        console.error('Audio engine error:', err);
+        showToast('Microphone access denied or unavailable');
+      }
+    }
+
+    function applyVoiceModDsp() {
+      if (!audioEngine.ctx || !audioEngine.modFilterNode) return;
+      if (audioEngine.modOscNode) {
+        try { audioEngine.modOscNode.stop(); audioEngine.modOscNode.disconnect(); } catch (e) {}
+        audioEngine.modOscNode = null;
+      }
+      if (audioEngine.modGainNode) {
+        try { audioEngine.modGainNode.disconnect(); } catch (e) {}
+        audioEngine.modGainNode = null;
+      }
+
+      const f = audioEngine.modFilterNode;
+      const mode = state.audio.voiceMod;
+      if (mode === 'clean') {
+        f.type = 'allpass';
+        f.frequency.value = 1000;
+        f.Q.value = 1;
+        f.gain.value = 0;
+      } else if (mode === 'walkie') {
+        f.type = 'bandpass';
+        f.frequency.value = 1700;
+        f.Q.value = 2.6;
+      } else if (mode === 'quack') {
+        f.type = 'peaking';
+        f.frequency.value = 1350;
+        f.Q.value = 4.5;
+        f.gain.value = 14;
+      } else if (mode === 'deep') {
+        f.type = 'lowshelf';
+        f.frequency.value = 280;
+        f.gain.value = 12;
+      } else if (mode === 'robot') {
+        f.type = 'bandpass';
+        f.frequency.value = 1200;
+        f.Q.value = 1.6;
+        const osc = audioEngine.ctx.createOscillator();
+        const modGain = audioEngine.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 48;
+        modGain.gain.value = 0.35;
+        osc.connect(modGain);
+        modGain.connect(audioEngine.micGainNode.gain);
+        osc.start();
+        audioEngine.modOscNode = osc;
+        audioEngine.modGainNode = modGain;
+      }
+      updateSidebarAudioSummary();
+    }
+
+    function startVuMeterLoop() {
+      if (audioEngine.vuRafId) cancelAnimationFrame(audioEngine.vuRafId);
+      const data = new Uint8Array(audioEngine.analyserNode ? audioEngine.analyserNode.frequencyBinCount : 128);
+
+      const tick = () => {
+        if (audioEngine.analyserNode && audioEngine.active) {
+          audioEngine.analyserNode.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / data.length);
+          const pct = state.micMuted ? 0 : Math.min(100, Math.round(rms * 260));
+          const sideFill = document.getElementById('sidebarVuFill');
+          const modFill = document.getElementById('modalVuFill');
+          const modPct = document.getElementById('modalVuPercent');
+          if (sideFill) sideFill.style.width = pct + '%';
+          if (modFill) modFill.style.width = pct + '%';
+          if (modPct) modPct.textContent = pct + '%';
+        }
+        audioEngine.vuRafId = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    /* Simultaneous Multi-Output Audio Routing via Dedicated Mounted <audio> Sinks */
+    async function rebuildMultiOutputSinks() {
+      const ctx = ensureAudioContext();
+      if (!ctx || !audioEngine.multiOutDestNode) return;
+      const container = document.getElementById('hiddenAudioSinks');
+      if (!container) return;
+
+      const selectedIds = state.audio.outputDeviceIds.length ? state.audio.outputDeviceIds : ['default'];
+
+      // Remove unselected sinks
+      Array.from(audioEngine.outputSinkElements.keys()).forEach((id) => {
+        if (!selectedIds.includes(id)) {
+          const entry = audioEngine.outputSinkElements.get(id);
+          try { entry.el.pause(); entry.el.srcObject = null; entry.el.remove(); } catch (e) {}
+          audioEngine.outputSinkElements.delete(id);
+        }
+      });
+
+      // Create or update every selected output sink simultaneously
+      for (const devId of selectedIds) {
+        let entry = audioEngine.outputSinkElements.get(devId);
+        if (!entry) {
+          const el = document.createElement('audio');
+          el.autoplay = true;
+          el.playsInline = true;
+          el.srcObject = audioEngine.multiOutDestNode.stream;
+          container.appendChild(el);
+          entry = { el, status: 'READY' };
+          audioEngine.outputSinkElements.set(devId, entry);
+        }
+        const devVol = state.audio.outputVolumes[devId] ?? 100;
+        entry.el.volume = Math.max(0, Math.min(1, devVol / 100));
+
+        if (typeof entry.el.setSinkId === 'function' && devId && devId !== 'default') {
+          try {
+            await entry.el.setSinkId(devId);
+          } catch (e) {
+            console.warn('setSinkId warning for', devId, e);
+          }
+        }
+        try {
+          await entry.el.play();
+          entry.status = 'LIVE';
+        } catch (e) {
+          entry.status = 'READY';
+        }
+      }
+
+      renderAudioHardwareUI();
+      updateSidebarAudioSummary();
+    }
+
+    async function resumeAllOutputSinks() {
+      ensureAudioContext();
+      for (const entry of audioEngine.outputSinkElements.values()) {
+        try {
+          await entry.el.play();
+          entry.status = 'LIVE';
+        } catch (e) {}
+      }
+      renderAudioHardwareUI();
+    }
+
+    async function scanAudioDevices(requestPermission = false) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        updateAudioHardwareCountLabel();
+        return;
+      }
+      if (requestPermission) {
+        try {
+          const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          tempStream.getTracks().forEach((t) => t.stop());
+          showToast('Unlocked all PC audio hardware labels');
+        } catch (e) {
+          showToast('Allow browser microphone permission to read all PC device names');
+        }
+      }
+
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const inputs = devices.filter((d) => d.kind === 'audioinput');
+        const outputs = devices.filter((d) => d.kind === 'audiooutput');
+
+        state.audio.availableInputs = inputs.length
+          ? inputs.map((d, idx) => ({ deviceId: d.deviceId || 'default', label: d.label || `PC Microphone ${idx + 1}` }))
+          : [{ deviceId: 'default', label: 'System Default Microphone' }];
+
+        state.audio.availableOutputs = outputs.length
+          ? outputs.map((d, idx) => ({ deviceId: d.deviceId || 'default', label: d.label || `PC Speaker / Headset ${idx + 1}` }))
+          : [{ deviceId: 'default', label: 'System Default Speaker / Headset' }];
+
+        // Keep only existing selected outputs or fall back to first available
+        const validOutIds = new Set(state.audio.availableOutputs.map((o) => o.deviceId));
+        state.audio.outputDeviceIds = state.audio.outputDeviceIds.filter((id) => validOutIds.has(id));
+        if (!state.audio.outputDeviceIds.length) {
+          state.audio.outputDeviceIds = [state.audio.availableOutputs[0].deviceId];
+        }
+
+        renderAudioHardwareUI();
+        updateAudioHardwareCountLabel();
+        updateSidebarAudioSummary();
+        await rebuildMultiOutputSinks();
+      } catch (e) {
+        console.error('Device scan failed:', e);
+      }
+    }
+
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
+      navigator.mediaDevices.addEventListener('devicechange', () => {
+        scanAudioDevices(false);
+        showToast('PC Audio hardware change detected — refreshed I/O list');
+      });
+    }
+
+    function updateAudioHardwareCountLabel() {
+      const el = document.getElementById('audioHardwareCountLabel');
+      if (!el) return;
+      const inCount = state.audio.availableInputs.length;
+      const outCount = state.audio.availableOutputs.length;
+      el.textContent = `Detected ${inCount} PC Input${inCount === 1 ? '' : 's'} & ${outCount} PC Output${outCount === 1 ? '' : 's'} (Auto Hot-Plug Active)`;
+    }
+
+    function renderAudioHardwareUI() {
+      const inSel = document.getElementById('audioInputSelect');
+      if (inSel) {
+        inSel.innerHTML = state.audio.availableInputs.map((d) =>
+          `<option value="${escapeHtml(d.deviceId)}" ${d.deviceId === state.audio.inputDeviceId ? 'selected' : ''}>${escapeHtml(d.label)}</option>`
+        ).join('');
+      }
+
+      const outWrap = document.getElementById('multiOutputList');
+      if (outWrap) {
+        outWrap.innerHTML = state.audio.availableOutputs.map((d) => {
+          const checked = state.audio.outputDeviceIds.includes(d.deviceId);
+          const vol = state.audio.outputVolumes[d.deviceId] ?? 100;
+          const sinkInfo = audioEngine.outputSinkElements.get(d.deviceId);
+          const status = checked ? (sinkInfo?.status || 'READY') : 'OFF';
+          return `
+            <div class="p-2.5 rounded-xl border ${checked ? 'bg-yellow-50/90 border-yellow-400' : 'bg-white border-purple-200'} space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleOutputDevice('${escapeJs(d.deviceId)}', this.checked)" class="accent-purple-900 w-4 h-4 shrink-0" />
+                  <span class="text-xs font-bold text-purple-950 truncate">${escapeHtml(d.label)}</span>
+                </label>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-mono text-[9px] font-black px-1.5 py-0.5 rounded ${status === 'LIVE' ? 'bg-emerald-100 text-emerald-900' : (status === 'READY' ? 'bg-yellow-200 text-purple-950' : 'bg-purple-100 text-purple-600')}">${status}</span>
+                  <button type="button" onclick="testSingleOutput('${escapeJs(d.deviceId)}')" class="px-2 py-0.5 rounded-lg bg-purple-900 hover:bg-purple-800 text-yellow-200 text-[10px] font-black">Test</button>
+                </div>
+              </div>
+              ${checked ? `
+                <div class="flex items-center gap-2 pl-6">
+                  <span class="text-[9px] font-extrabold text-purple-700 uppercase">Vol</span>
+                  <input type="range" min="0" max="100" value="${vol}" oninput="setOutputDeviceVolume('${escapeJs(d.deviceId)}', this.value)" class="studio-fader flex-1" />
+                  <span class="font-mono text-[10px] font-bold text-purple-900 w-8 text-right">${vol}%</span>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function promptAddSpeakerDevice() {
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.selectAudioOutput === 'function') {
+        try {
+          const picked = await navigator.mediaDevices.selectAudioOutput();
+          if (picked && picked.deviceId) {
+            if (!state.audio.outputDeviceIds.includes(picked.deviceId)) {
+              state.audio.outputDeviceIds.push(picked.deviceId);
+            }
+            await scanAudioDevices(false);
+            showToast(`Added output: ${picked.label || 'Selected Speaker'}`);
+            return;
+          }
+        } catch (e) {}
+      }
+      await scanAudioDevices(true);
+    }
+
+    async function toggleOutputDevice(deviceId, enabled) {
+      if (enabled) {
+        if (!state.audio.outputDeviceIds.includes(deviceId)) {
+          state.audio.outputDeviceIds.push(deviceId);
+        }
+      } else {
+        state.audio.outputDeviceIds = state.audio.outputDeviceIds.filter((id) => id !== deviceId);
+        if (!state.audio.outputDeviceIds.length && state.audio.availableOutputs[0]) {
+          state.audio.outputDeviceIds = [state.audio.availableOutputs[0].deviceId];
+          showToast('At least 1 output device must remain active');
+        }
+      }
+      await rebuildMultiOutputSinks();
+      saveDevicePrefs();
+    }
+
+    async function selectAllOutputDevices() {
+      state.audio.outputDeviceIds = state.audio.availableOutputs.map((o) => o.deviceId);
+      await rebuildMultiOutputSinks();
+      saveDevicePrefs();
+      showToast(`Routing simultaneously to all ${state.audio.outputDeviceIds.length} outputs`);
+    }
+
+    function setOutputDeviceVolume(deviceId, val) {
+      const v = Number(val);
+      state.audio.outputVolumes[deviceId] = v;
+      const entry = audioEngine.outputSinkElements.get(deviceId);
+      if (entry) entry.el.volume = Math.max(0, Math.min(1, v / 100));
+      renderAudioHardwareUI();
+      saveDevicePrefs();
+    }
+
+    async function testSingleOutput(deviceId) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const tempDest = ctx.createMediaStreamDestination();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 784;
+      g.gain.setValueAtTime(0.001, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(g);
+      g.connect(tempDest);
+
+      const el = document.createElement('audio');
+      el.srcObject = tempDest.stream;
+      el.autoplay = true;
+      if (typeof el.setSinkId === 'function' && deviceId && deviceId !== 'default') {
+        try { await el.setSinkId(deviceId); } catch (e) {}
+      }
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+      el.play().catch(() => {});
+      setTimeout(() => { try { el.pause(); el.srcObject = null; } catch (e) {} }, 400);
+      showToast('Sent test tone to selected speaker');
+    }
+
+    async function testAllSelectedOutputs() {
+      await rebuildMultiOutputSinks();
+      await resumeAllOutputSinks();
+      playStudioChime(880, 0.14);
+      setTimeout(() => playStudioChime(1174, 0.16), 130);
+      showToast(`Testing all ${state.audio.outputDeviceIds.length} selected outputs simultaneously`);
+    }
+
+    function playStudioChime(freq = 720, duration = 0.08) {
+      const ctx = ensureAudioContext();
+      if (!ctx || !audioEngine.masterBusNode) return;
+      if (audioEngine.outputSinkElements.size === 0) {
+        rebuildMultiOutputSinks();
+      }
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.2, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(g);
+      g.connect(audioEngine.masterBusNode);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function selectAudioInput(deviceId) {
+      state.audio.inputDeviceId = deviceId;
+      saveDevicePrefs();
+      updateSidebarAudioSummary();
+      if (audioEngine.active) startLiveAudioEngine();
+    }
+
+    function setMasterVolume(val) {
+      state.audio.masterVolume = Number(val);
+      const label = document.getElementById('sidebarMasterVolVal');
+      if (label) label.textContent = state.audio.masterVolume + '%';
+      if (audioEngine.masterBusNode && audioEngine.ctx) {
+        audioEngine.masterBusNode.gain.setTargetAtTime(state.audio.masterVolume / 100, audioEngine.ctx.currentTime, 0.015);
+      }
+      saveDevicePrefs();
+    }
+
+    function setMicGain(val) {
+      state.audio.micGain = Number(val);
+      const label = document.getElementById('micGainVal');
+      if (label) label.textContent = state.audio.micGain + '%';
+      if (audioEngine.micGainNode && audioEngine.ctx && !state.micMuted) {
+        audioEngine.micGainNode.gain.setTargetAtTime(state.audio.micGain / 100, audioEngine.ctx.currentTime, 0.015);
+      }
+      saveDevicePrefs();
+    }
+
+    function setAudioDelayMs(val) {
+      state.audio.delayMs = Number(val);
+      const label = document.getElementById('delayMsVal');
+      if (label) label.textContent = state.audio.delayMs === 0 ? '0 ms (Direct)' : `${state.audio.delayMs} ms`;
+      if (audioEngine.delayNode && audioEngine.ctx) {
+        audioEngine.delayNode.delayTime.setTargetAtTime(state.audio.delayMs / 1000, audioEngine.ctx.currentTime, 0.02);
+      }
+      updateSidebarAudioSummary();
+      saveDevicePrefs();
+    }
+
+    function setVoiceMod(val) {
+      state.audio.voiceMod = val;
+      applyVoiceModDsp();
+      saveDevicePrefs();
+    }
+
+    function toggleAudioConstraint(key, checked) {
+      state.audio[key] = Boolean(checked);
+      saveDevicePrefs();
+      if (audioEngine.active) startLiveAudioEngine();
+    }
+
+    function toggleSelfMonitor(checked) {
+      state.audio.selfMonitor = Boolean(checked);
+      if (audioEngine.selfMonitorGainNode && audioEngine.ctx) {
+        audioEngine.selfMonitorGainNode.gain.setTargetAtTime(state.audio.selfMonitor ? 0.9 : 0, audioEngine.ctx.currentTime, 0.015);
+      }
+      saveDevicePrefs();
+    }
+
+    function syncAudioControlWidgets() {
+      const mv = document.getElementById('sidebarMasterVolSlider');
+      const mvVal = document.getElementById('sidebarMasterVolVal');
+      if (mv) mv.value = state.audio.masterVolume;
+      if (mvVal) mvVal.textContent = state.audio.masterVolume + '%';
+
+      const mg = document.getElementById('micGainSlider');
+      const mgVal = document.getElementById('micGainVal');
+      if (mg) mg.value = state.audio.micGain;
+      if (mgVal) mgVal.textContent = state.audio.micGain + '%';
+
+      const dl = document.getElementById('delayMsSlider');
+      const dlVal = document.getElementById('delayMsVal');
+      if (dl) dl.value = state.audio.delayMs;
+      if (dlVal) dlVal.textContent = state.audio.delayMs === 0 ? '0 ms (Direct)' : `${state.audio.delayMs} ms`;
+
+      const vm = document.getElementById('voiceModSelect');
+      if (vm) vm.value = state.audio.voiceMod;
+
+      const ec = document.getElementById('echoCancelCheck');
+      const ns = document.getElementById('noiseSuppressCheck');
+      const ag = document.getElementById('autoGainCheck');
+      const sm = document.getElementById('selfMonitorCheck');
+      if (ec) ec.checked = state.audio.echoCancellation;
+      if (ns) ns.checked = state.audio.noiseSuppression;
+      if (ag) ag.checked = state.audio.autoGainControl;
+      if (sm) sm.checked = state.audio.selfMonitor;
+
+      updateSidebarAudioSummary();
+      updateAwarenessButtonUI();
+    }
+
+    function updateSidebarAudioSummary() {
+      const inObj = state.audio.availableInputs.find((i) => i.deviceId === state.audio.inputDeviceId);
+      const inName = inObj ? inObj.label : 'Default Mic';
+      const outCount = state.audio.outputDeviceIds.length || 1;
+      const summary = document.getElementById('sidebarAudioSummary');
+      if (summary) {
+        summary.textContent = `In: ${inName} • Out: ${outCount} Simultaneous Output${outCount === 1 ? '' : 's'}`;
+      }
+      const tag = document.getElementById('sidebarDspTag');
+      if (tag) {
+        tag.textContent = `${state.audio.delayMs}ms • ${state.audio.voiceMod.toUpperCase()}`;
+      }
+    }
+
+    function isCurrentlyTransmitting() {
+      return !state.micMuted && (state.activeTalkIds.size > 0 || state.talkAllActive || state.replyTalkActive);
+    }
+
+    function updateTxAudioGate() {
+      if (!audioEngine.txGateNode || !audioEngine.ctx) return;
+      const now = audioEngine.ctx.currentTime;
+      const open = isCurrentlyTransmitting();
+      audioEngine.txGateNode.gain.cancelScheduledValues(now);
+      audioEngine.txGateNode.gain.setTargetAtTime(open ? 1.0 : 0.0, now, 0.006);
+    }
+
+    function attachRemotePeerStream(peerUid, remoteStream) {
+      const ctx = ensureAudioContext();
+      if (!ctx || !remoteStream) return;
+      detachRemotePeerStream(peerUid);
+
+      const el = document.createElement('audio');
+      el.autoplay = true;
+      el.playsInline = true;
+      el.muted = true;
+      el.srcObject = remoteStream;
+      document.getElementById('hiddenAudioSinks')?.appendChild(el);
+      el.play().catch(() => {});
+
+      try {
+        const sourceNode = ctx.createMediaStreamSource(remoteStream);
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = 0.0;
+        sourceNode.connect(gainNode);
+        gainNode.connect(audioEngine.masterBusNode);
+        audioEngine.remotePeerAudio.set(peerUid, { el, sourceNode, gainNode, stream: remoteStream });
+        updateRemotePeerReceiveGains();
+      } catch (e) {
+        el.muted = false;
+        audioEngine.remotePeerAudio.set(peerUid, { el, sourceNode: null, gainNode: null, stream: remoteStream });
+      }
+    }
+
+    function detachRemotePeerStream(peerUid) {
+      const existing = audioEngine.remotePeerAudio.get(peerUid);
+      if (!existing) return;
+      try { existing.sourceNode?.disconnect(); } catch (e) {}
+      try { existing.gainNode?.disconnect(); } catch (e) {}
+      try { existing.el.pause(); existing.el.srcObject = null; existing.el.remove(); } catch (e) {}
+      audioEngine.remotePeerAudio.delete(peerUid);
+    }
+
+    function updateRemotePeerReceiveGains() {
+      if (!audioEngine.ctx) return;
+      const now = audioEngine.ctx.currentTime;
+      const myOp = getActiveOperator();
+      const myId = myOp?.id || state.activeOperatorId;
+      const myNameLower = (myOp?.name || '').toLowerCase();
+
+      audioEngine.remotePeerAudio.forEach((entry, peerUid) => {
+        if (!entry.gainNode) return;
+        const talkInfo = state.liveSync.remoteTalkers[peerUid];
+        if (!talkInfo) {
+          entry.gainNode.gain.setTargetAtTime(0.0, now, 0.015);
+          return;
+        }
+        const addressedToMe = Boolean(talkInfo.talkAll) ||
+          (Array.isArray(talkInfo.targetRosterIds) && talkInfo.targetRosterIds.includes(myId)) ||
+          (Array.isArray(talkInfo.targetNames) && talkInfo.targetNames.some((n) => n && n.toLowerCase() === myNameLower)) ||
+          (!talkInfo.targetRosterIds?.length && !talkInfo.targetNames?.length);
+
+        if (!addressedToMe) {
+          entry.gainNode.gain.setTargetAtTime(0.0, now, 0.015);
+          return;
+        }
+
+        const senderNameLower = (talkInfo.from || '').toLowerCase();
+        const matchingBtn = state.buttons.find((b) =>
+          (b.mode === 'single' && (b.targetName || '').toLowerCase() === senderNameLower) ||
+          (talkInfo.talkAll && b.mode === 'all')
+        );
+        const rxMuted = matchingBtn ? Boolean(matchingBtn.listenMuted) : false;
+        const rxVol = matchingBtn ? (matchingBtn.listenVol / 100) : 0.95;
+        entry.gainNode.gain.setTargetAtTime(rxMuted ? 0.0 : rxVol, now, 0.015);
+      });
+    }
+
+    /* =========================================================================
+       LIVE WEBRTC MESH VOICE MANAGER (CROSS-ISP / 4G-5G / 1-PC & CLOUD)
+       ========================================================================= */
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    };
+
+    const rtcManager = {
+      peers: new Map(),
+
+      getLocalTrack() {
+        return audioEngine.txStreamDest?.stream?.getAudioTracks()?.[0] || null;
+      },
+
+      sendSignal(toUid, payload) {
+        const msg = {
+          type: 'rtc_signal',
+          from: state.liveSync.userId,
+          to: toUid,
+          payload,
+          ts: Date.now()
+        };
+        if (state.wsSocket && state.wsSocket.readyState === WebSocket.OPEN) {
+          sendWsPacket(msg);
+        }
+        if (window.quackCloudSync) {
+          window.quackCloudSync.sendRtcSignal(toUid, payload);
+        }
+        if (localTabChannel) {
+          try { localTabChannel.postMessage({ ...msg, senderId: state.liveSync.userId }); } catch (e) {}
+        }
+      },
+
+      updateMeshBadge() {
+        const badge = document.getElementById('liveVoiceMeshBadge');
+        if (!badge) return;
+        let connected = 0;
+        this.peers.forEach((p) => {
+          if (p.pc.connectionState === 'connected' || p.pc.iceConnectionState === 'connected' || p.pc.iceConnectionState === 'completed') {
+            connected++;
+          }
+        });
+        const total = this.peers.size;
+        badge.textContent = connected > 0
+          ? `LIVE • ${connected}/${total} Peer${total === 1 ? '' : 's'}`
+          : (total > 0 ? `Linking (${total})` : 'Ready (0 Peers)');
+      },
+
+      ensurePeer(peerUid) {
+        if (!peerUid || peerUid === state.liveSync.userId) return null;
+        if (this.peers.has(peerUid)) return this.peers.get(peerUid);
+
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        const entry = { pc, pendingIce: [] };
+        this.peers.set(peerUid, entry);
+
+        const localTrack = this.getLocalTrack();
+        if (localTrack && audioEngine.txStreamDest?.stream) {
+          pc.addTrack(localTrack, audioEngine.txStreamDest.stream);
+        } else {
+          try { pc.addTransceiver('audio', { direction: 'sendrecv' }); } catch (e) {}
+        }
+
+        pc.onicecandidate = (ev) => {
+          if (ev.candidate) {
+            this.sendSignal(peerUid, { kind: 'ice', candidate: ev.candidate.toJSON() });
+          }
+        };
+
+        pc.ontrack = (ev) => {
+          const stream = ev.streams?.[0] || new MediaStream([ev.track]);
+          attachRemotePeerStream(peerUid, stream);
+          this.updateMeshBadge();
+        };
+
+        pc.onconnectionstatechange = () => {
+          this.updateMeshBadge();
+          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+            this.closePeer(peerUid);
+          }
+        };
+
+        pc.oniceconnectionstatechange = () => this.updateMeshBadge();
+        this.updateMeshBadge();
+        return entry;
+      },
+
+      async initiateOffer(peerUid) {
+        const entry = this.ensurePeer(peerUid);
+        if (!entry) return;
+        try {
+          const offer = await entry.pc.createOffer({ offerToReceiveAudio: true });
+          await entry.pc.setLocalDescription(offer);
+          this.sendSignal(peerUid, { kind: 'offer', sdp: entry.pc.localDescription });
+        } catch (e) {
+          console.error('WebRTC offer error:', e);
+        }
+      },
+
+      async handleSignal(fromUid, payload) {
+        if (!fromUid || fromUid === state.liveSync.userId || !payload) return;
+        const entry = this.ensurePeer(fromUid);
+        if (!entry) return;
+        const { pc } = entry;
+
+        try {
+          if (payload.kind === 'offer' && payload.sdp) {
+            await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+            while (entry.pendingIce.length) {
+              await pc.addIceCandidate(new RTCIceCandidate(entry.pendingIce.shift())).catch(() => {});
+            }
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            this.sendSignal(fromUid, { kind: 'answer', sdp: pc.localDescription });
+          } else if (payload.kind === 'answer' && payload.sdp) {
+            if (pc.signalingState === 'have-local-offer') {
+              await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+              while (entry.pendingIce.length) {
+                await pc.addIceCandidate(new RTCIceCandidate(entry.pendingIce.shift())).catch(() => {});
+              }
+            }
+          } else if (payload.kind === 'ice' && payload.candidate) {
+            if (pc.remoteDescription && pc.remoteDescription.type) {
+              await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
+            } else {
+              entry.pendingIce.push(payload.candidate);
+            }
+          }
+        } catch (e) {
+          console.error('WebRTC signal handle error:', e);
+        }
+      },
+
+      attachLocalTrackToAllPeers() {
+        const track = this.getLocalTrack();
+        if (!track || !audioEngine.txStreamDest?.stream) return;
+        this.peers.forEach((entry, peerUid) => {
+          const sender = entry.pc.getSenders().find((s) => s.track?.kind === 'audio' || !s.track);
+          if (sender) {
+            sender.replaceTrack(track).catch(() => {});
+          } else {
+            entry.pc.addTrack(track, audioEngine.txStreamDest.stream);
+          }
+          if (state.liveSync.userId > peerUid) {
+            this.initiateOffer(peerUid);
+          }
+        });
+      },
+
+      syncPeers(onlinePeerIds = []) {
+        const activeSet = new Set(onlinePeerIds.filter((id) => id && id !== state.liveSync.userId));
+        Array.from(this.peers.keys()).forEach((uid) => {
+          if (!activeSet.has(uid)) this.closePeer(uid);
+        });
+        activeSet.forEach((peerUid) => {
+          if (!this.peers.has(peerUid)) {
+            this.ensurePeer(peerUid);
+            if (state.liveSync.userId > peerUid) {
+              this.initiateOffer(peerUid);
+            }
+          }
+        });
+        this.updateMeshBadge();
+      },
+
+      closePeer(peerUid) {
+        const entry = this.peers.get(peerUid);
+        if (entry) {
+          try { entry.pc.close(); } catch (e) {}
+          this.peers.delete(peerUid);
+        }
+        detachRemotePeerStream(peerUid);
+        this.updateMeshBadge();
+      }
+    };
+
+    /* =========================================================================
+       LIVE MULTI-DEVICE SYNC HELPERS (CLOUD + 1-PC WS + SAME-BROWSER TABS)
+       ========================================================================= */
+    function getSharedStudioPayload() {
+      return {
+        roster: state.roster,
+        buttons: state.buttons.map((b) => ({
+          id: b.id,
+          label: b.label,
+          mode: b.mode,
+          targetName: b.targetName,
+          targetRole: b.targetRole || '',
+          groupIds: Array.isArray(b.groupIds) ? b.groupIds : [],
+          groupTitle: b.groupTitle || '',
+          hotkey: b.hotkey || ''
+        })),
+        serverPort: state.serverPort,
+        customServerUrl: state.customServerUrl || '',
+        updatedBy: getActiveOperatorName(),
+        updatedAt: Date.now()
+      };
+    }
+
+    function saveSharedStudioState() {
+      if (state.liveSync.applyingRemote) return;
+      const payload = getSharedStudioPayload();
+      sendWsPacket({ type: 'studio_state_sync', data: payload });
+      if (window.quackCloudSync) {
+        window.quackCloudSync.pushSharedConfig(payload);
+      }
+      if (localTabChannel) {
+        try {
+          localTabChannel.postMessage({ type: 'studio_state_sync', senderId: state.liveSync.userId, data: payload });
+        } catch (e) {}
+      }
+    }
+
+    function saveDevicePrefs() {
+      if (!window.quackCloudSync) return;
+      const channelListen = {};
+      state.buttons.forEach((b) => {
+        channelListen[b.id] = { listenVol: b.listenVol, listenMuted: b.listenMuted };
+      });
+      window.quackCloudSync.pushDevicePrefs({
+        layoutMode: state.layoutMode,
+        activeOperatorId: state.activeOperatorId,
+        awarenessMode: state.awarenessMode,
+        audio: {
+          inputDeviceId: state.audio.inputDeviceId,
+          outputDeviceIds: state.audio.outputDeviceIds,
+          outputVolumes: state.audio.outputVolumes,
+          masterVolume: state.audio.masterVolume,
+          micGain: state.audio.micGain,
+          delayMs: state.audio.delayMs,
+          voiceMod: state.audio.voiceMod,
+          echoCancellation: state.audio.echoCancellation,
+          noiseSuppression: state.audio.noiseSuppression,
+          autoGainControl: state.audio.autoGainControl,
+          selfMonitor: state.audio.selfMonitor
+        },
+        channelListen
+      });
+    }
+
+    function applySharedStudioConfig(data, notify = false) {
+      if (!data || typeof data !== 'object') return;
+      state.liveSync.applyingRemote = true;
+      try {
+        if (Array.isArray(data.roster) && data.roster.length) {
+          state.roster = data.roster.map((r) => ({
+            permissionRole: r.id === 'director' ? 'admin' : 'crew',
+            ...r
+          }));
+        }
+        if (Array.isArray(data.buttons) && data.buttons.length) {
+          const prevListenMap = new Map(state.buttons.map((b) => [b.id, { listenVol: b.listenVol, listenMuted: b.listenMuted }]));
+          state.buttons = data.buttons.map((b) => {
+            const prev = prevListenMap.get(b.id);
+            return {
+              listenVol: prev ? prev.listenVol : 90,
+              listenMuted: prev ? prev.listenMuted : false,
+              groupIds: [],
+              groupTitle: '',
+              targetRole: '',
+              ...b
+            };
+          });
+        }
+        if (data.serverPort) state.serverPort = String(data.serverPort);
+        if (typeof data.customServerUrl === 'string' && data.customServerUrl.trim()) {
+          state.customServerUrl = data.customServerUrl.trim();
+        }
+        updateServerIpDisplays();
+        if (!state.roster.some((r) => r.id === state.activeOperatorId)) {
+          state.activeOperatorId = state.roster[0]?.id || 'director';
+        }
+        renderAll();
+        if (notify && data.updatedBy) {
+          showToast(`Live Sync updated by ${data.updatedBy}`);
+        }
+      } finally {
+        state.liveSync.applyingRemote = false;
+      }
+    }
+
+    function applyDevicePrefs(prefs) {
+      if (!prefs || typeof prefs !== 'object') return;
+      if (prefs.layoutMode === 'desktop' || prefs.layoutMode === 'mobile') {
+        state.layoutMode = prefs.layoutMode;
+        applyLayoutMode();
+      }
+      if (prefs.activeOperatorId && state.roster.some((r) => r.id === prefs.activeOperatorId)) {
+        state.activeOperatorId = prefs.activeOperatorId;
+      }
+      if (typeof prefs.awarenessMode === 'boolean') {
+        state.awarenessMode = prefs.awarenessMode;
+      }
+      if (prefs.audio && typeof prefs.audio === 'object') {
+        state.audio = { ...state.audio, ...prefs.audio };
+        syncAudioControlWidgets();
+        renderAudioHardwareUI();
+      }
+      if (prefs.channelListen && typeof prefs.channelListen === 'object') {
+        state.buttons.forEach((b) => {
+          if (prefs.channelListen[b.id]) {
+            b.listenVol = prefs.channelListen[b.id].listenVol ?? b.listenVol;
+            b.listenMuted = Boolean(prefs.channelListen[b.id].listenMuted);
+          }
+        });
+      }
+      renderAll();
+    }
+
+    function updateLiveSyncIndicators(isLive, count = 1, uid = null) {
+      if (uid) state.liveSync.userId = uid;
+      state.liveSync.connected = Boolean(isLive);
+      state.liveSync.onlineCount = Math.max(1, Number(count) || 1);
+
+      const dot = document.getElementById('liveSyncDot');
+      const badge = document.getElementById('liveSyncCountBadge');
+      const uidEl = document.getElementById('liveDeviceUserId');
+
+      if (dot) {
+        dot.className = isLive
+          ? 'inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse'
+          : 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      }
+      if (badge) {
+        badge.textContent = isLive
+          ? `LIVE • ${state.liveSync.onlineCount} Device${state.liveSync.onlineCount === 1 ? '' : 's'}`
+          : 'Local Mode';
+      }
+      if (uidEl) {
+        uidEl.textContent = state.liveSync.userId;
+      }
+    }
+
+    function getCurrentTalkTargets() {
+      const targetRosterIds = new Set();
+      const targetNames = new Set();
+
+      if (state.talkAllActive) {
+        return { talkAll: true, targetRosterIds: [], targetNames: [] };
+      }
+      if (state.replyTalkActive && state.lastCallerName) {
+        targetNames.add(state.lastCallerName);
+        const match = state.roster.find((r) => r.name.toLowerCase() === state.lastCallerName.toLowerCase());
+        if (match) targetRosterIds.add(match.id);
+      }
+
+      let isBusAll = false;
+      state.activeTalkIds.forEach((btnId) => {
+        const btn = state.buttons.find((b) => b.id === btnId);
+        if (!btn) return;
+        if (btn.mode === 'all') {
+          isBusAll = true;
+        } else if (btn.mode === 'group') {
+          (btn.groupIds || []).forEach((rid) => {
+            targetRosterIds.add(rid);
+            const r = state.roster.find((x) => x.id === rid);
+            if (r) targetNames.add(r.name);
+          });
+        } else if (btn.targetName) {
+          targetNames.add(btn.targetName);
+          const r = state.roster.find((x) => x.name.toLowerCase() === btn.targetName.toLowerCase());
+          if (r) targetRosterIds.add(r.id);
+        }
+      });
+
+      return {
+        talkAll: isBusAll,
+        targetRosterIds: Array.from(targetRosterIds),
+        targetNames: Array.from(targetNames)
+      };
+    }
+
+    function broadcastLiveTalkState() {
+      const routing = getCurrentTalkTargets();
+      const talkPayload = {
+        userId: state.liveSync.userId,
+        from: getActiveOperatorName(),
+        buttonIds: Array.from(state.activeTalkIds),
+        talkAll: routing.talkAll,
+        targetRosterIds: routing.targetRosterIds,
+        targetNames: routing.targetNames,
+        ts: Date.now()
+      };
+      sendWsPacket({ type: 'live_talk_state', talker: talkPayload });
+      if (window.quackCloudSync) {
+        window.quackCloudSync.pushLiveTalk(talkPayload);
+      }
+      if (localTabChannel) {
+        try {
+          localTabChannel.postMessage({ type: 'live_activity', senderId: state.liveSync.userId, data: { talker: talkPayload } });
+        } catch (e) {}
+      }
+    }
+
+    function applyRemoteLiveActivity(data) {
+      if (!data) return;
+      if (data.talkers && typeof data.talkers === 'object') {
+        const now = Date.now();
+        const cleaned = {};
+        Object.entries(data.talkers).forEach(([uid, info]) => {
+          if (uid !== state.liveSync.userId && info && (now - (info.ts || 0) < 30000)) {
+            if ((Array.isArray(info.buttonIds) && info.buttonIds.length) || info.talkAll) {
+              cleaned[uid] = info;
+            }
+          }
+        });
+        state.liveSync.remoteTalkers = cleaned;
+        updateRemotePeerReceiveGains();
+        renderButtons();
+      } else if (data.talker && data.talker.userId !== state.liveSync.userId) {
+        const t = data.talker;
+        if ((t.buttonIds && t.buttonIds.length) || t.talkAll) {
+          state.liveSync.remoteTalkers[t.userId] = t;
+          state.lastCallerName = t.from || state.lastCallerName;
+          renderOperatorSelect();
+        } else {
+          delete state.liveSync.remoteTalkers[t.userId];
+        }
+        updateRemotePeerReceiveGains();
+        renderButtons();
+      }
+
+      if (data.lastAlert && data.lastAlert.id && data.lastAlert.id !== state.liveSync.lastAlertId) {
+        state.liveSync.lastAlertId = data.lastAlert.id;
+        if (data.lastAlert.senderId !== state.liveSync.userId) {
+          state.lastCallerName = data.lastAlert.from || 'Studio Crew';
+          renderOperatorSelect();
+          triggerAwarenessAlert(data.lastAlert.text || `Incoming Call from ${state.lastCallerName}`, false);
+        }
+      }
+    }
+
+    window.quackAppSyncHooks = {
+      applySharedStudioConfig,
+      applyDevicePrefs,
+      applyRemoteLiveActivity,
+      updateLiveSyncIndicators,
+      syncRtcPeers: (peerIds) => rtcManager.syncPeers(peerIds),
+      handleRtcSignal: (fromUid, payload) => rtcManager.handleSignal(fromUid, payload),
+      getSharedStudioPayload,
+      getPresencePayload: () => ({
+        operatorName: getActiveOperatorName(),
+        operatorId: state.activeOperatorId,
+        permissionRole: getActiveOperator()?.permissionRole || 'crew',
+        outputCount: state.audio.outputDeviceIds.length || 1,
+        layoutMode: state.layoutMode,
+        lastSeen: Date.now()
+      })
+    };
+
+    /* =========================================================================
+       MOMENTARY PUSH-TO-TALK (PTT), MIC MUTE & HIGH-AWARENESS ALERTS
+       ========================================================================= */
+    function updateHeaderTxBadge() {
+      const badge = document.getElementById('headerTxBadge');
+      if (!badge) return;
+      if (state.micMuted) {
+        badge.textContent = 'MIC MUTED';
+        badge.className = 'px-2 py-0.5 rounded-md font-mono text-[10px] font-black uppercase bg-rose-100 text-rose-800 border border-rose-300';
+      } else if (isCurrentlyTransmitting()) {
+        badge.textContent = 'ON AIR TX';
+        badge.className = 'px-2 py-0.5 rounded-md font-mono text-[10px] font-black uppercase bg-yellow-300 text-purple-950 border border-yellow-500 animate-tally';
+      } else {
+        badge.textContent = 'STANDBY';
+        badge.className = 'px-2 py-0.5 rounded-md font-mono text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200';
+      }
+    }
+
+    function updateMicMuteButtonUI() {
+      const btn = document.getElementById('micMuteBtn');
+      if (!btn) return;
+      if (state.micMuted) {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 text-xs font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-microphone-slash"></i><span>Mic Muted</span>';
+      } else {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-300 text-xs font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Mic Live</span>';
+      }
+      updateHeaderTxBadge();
+    }
+
+    function toggleMicMute() {
+      state.micMuted = !state.micMuted;
+      if (state.micMuted) stopAllActiveTransmissions();
+      if (audioEngine.micGainNode && audioEngine.ctx) {
+        audioEngine.micGainNode.gain.setTargetAtTime(state.micMuted ? 0 : (state.audio.micGain / 100), audioEngine.ctx.currentTime, 0.01);
+      }
+      updateTxAudioGate();
+      updateMicMuteButtonUI();
+      showToast(state.micMuted ? 'Microphone Muted' : 'Microphone Live');
+    }
+
+    function updateAwarenessButtonUI() {
+      const btn = document.getElementById('awarenessToggleBtn');
+      if (!btn) return;
+      if (state.awarenessMode) {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-xs font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-ear-listen"></i><span>Aware: ON</span>';
+      } else {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-bell-slash"></i><span>Aware: OFF</span>';
+      }
+    }
+
+    function toggleAwarenessMode() {
+      state.awarenessMode = !state.awarenessMode;
+      updateAwarenessButtonUI();
+      saveDevicePrefs();
+      showToast(state.awarenessMode ? 'High-Awareness Studio Alerts Enabled' : 'Awareness Alerts Muted');
+    }
+
+    let awarenessHideTimer = null;
+    function triggerAwarenessAlert(text, broadcast = false) {
+      if (broadcast) {
+        const alertObj = {
+          id: 'al-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          from: getActiveOperatorName(),
+          text,
+          ts: Date.now()
+        };
+        state.liveSync.lastAlertId = alertObj.id;
+        sendWsPacket({ type: 'incoming_call', from: alertObj.from, text });
+        if (window.quackCloudSync) window.quackCloudSync.pushLiveAlert(alertObj);
+        if (localTabChannel) {
+          try {
+            localTabChannel.postMessage({ type: 'live_activity', senderId: state.liveSync.userId, data: { lastAlert: alertObj } });
+          } catch (e) {}
+        }
+      }
+
+      if (!state.awarenessMode) return;
+      const banner = document.getElementById('awarenessBanner');
+      const txt = document.getElementById('awarenessBannerText');
+      if (txt) txt.textContent = text;
+      if (banner) banner.classList.remove('hidden');
+
+      playStudioChime(880, 0.11);
+      setTimeout(() => playStudioChime(1174, 0.15), 115);
+
+      if (awarenessHideTimer) clearTimeout(awarenessHideTimer);
+      awarenessHideTimer = setTimeout(dismissAwarenessBanner, 4500);
+    }
+
+    function dismissAwarenessBanner() {
+      document.getElementById('awarenessBanner')?.classList.add('hidden');
+    }
+
+    function sendQuackCue() {
+      const msg = `Quack Studio Cue from ${getActiveOperatorName()}`;
+      sendWsPacket({ type: 'quack_cue', from: getActiveOperatorName() });
+      triggerAwarenessAlert(msg, true);
+      showToast('Sent Quack Studio Cue to all devices');
+    }
+
+    function startTalk(btnId, event) {
+      if (event) event.preventDefault();
+      if (state.micMuted) {
+        showToast('Unmute Mic to transmit');
+        return;
+      }
+      if (state.activeTalkIds.has(btnId)) return;
+      if (!audioEngine.active) startLiveAudioEngine();
+
+      state.activeTalkIds.add(btnId);
+      const btn = state.buttons.find((b) => b.id === btnId);
+      updateTxAudioGate();
+      playStudioChime(690, 0.045);
+      sendWsPacket({ type: 'ptt_down', from: getActiveOperatorName(), buttonId: btnId, target: btn ? getButtonDestinationText(btn) : btnId });
+      broadcastLiveTalkState();
+      updateHeaderTxBadge();
+      renderButtons();
+    }
+
+    function stopTalk(btnId) {
+      if (!state.activeTalkIds.has(btnId)) return;
+      state.activeTalkIds.delete(btnId);
+      updateTxAudioGate();
+      sendWsPacket({ type: 'ptt_up', from: getActiveOperatorName(), buttonId: btnId });
+      broadcastLiveTalkState();
+      updateHeaderTxBadge();
+      renderButtons();
+    }
+
+    function startTalkAll(event) {
+      if (event) event.preventDefault();
+      if (state.micMuted) {
+        showToast('Unmute Mic to transmit');
+        return;
+      }
+      if (state.talkAllActive) return;
+      if (!audioEngine.active) startLiveAudioEngine();
+
+      state.talkAllActive = true;
+      updateTxAudioGate();
+      document.getElementById('holdTalkAllBtn')?.classList.add('ptt-btn-active');
+      playStudioChime(860, 0.055);
+      sendWsPacket({ type: 'ptt_down', from: getActiveOperatorName(), target: 'ALL_STUDIO' });
+      broadcastLiveTalkState();
+      updateHeaderTxBadge();
+      renderButtons();
+    }
+
+    function stopTalkAll() {
+      if (!state.talkAllActive) return;
+      state.talkAllActive = false;
+      updateTxAudioGate();
+      document.getElementById('holdTalkAllBtn')?.classList.remove('ptt-btn-active');
+      sendWsPacket({ type: 'ptt_up', from: getActiveOperatorName(), target: 'ALL_STUDIO' });
+      broadcastLiveTalkState();
+      updateHeaderTxBadge();
+      renderButtons();
+    }
+
+    function startReplyTalk(event) {
+      if (event) event.preventDefault();
+      if (state.micMuted) {
+        showToast('Unmute Mic to reply');
+        return;
+      }
+      if (state.replyTalkActive) return;
+      if (!audioEngine.active) startLiveAudioEngine();
+
+      state.replyTalkActive = true;
+      updateTxAudioGate();
+      document.getElementById('replyTalkBtn')?.classList.add('ptt-btn-active');
+      playStudioChime(760, 0.05);
+      sendWsPacket({ type: 'ptt_down', from: getActiveOperatorName(), target: state.lastCallerName, reply: true });
+      broadcastLiveTalkState();
+      updateHeaderTxBadge();
+    }
+
+    function stopReplyTalk() {
+      if (!state.replyTalkActive) return;
+      state.replyTalkActive = false;
+      updateTxAudioGate();
+      document.getElementById('replyTalkBtn')?.classList.remove('ptt-btn-active');
+      sendWsPacket({ type: 'ptt_up', from: getActiveOperatorName(), target: state.lastCallerName, reply: true });
+      broadcastLiveTalkState();
+      updateHeaderTxBadge();
+    }
+
+    function stopAllActiveTransmissions() {
+      let changed = false;
+      if (state.activeTalkIds.size > 0) {
+        state.activeTalkIds.forEach((id) => sendWsPacket({ type: 'ptt_up', from: getActiveOperatorName(), buttonId: id }));
+        state.activeTalkIds.clear();
+        changed = true;
+      }
+      if (state.talkAllActive) {
+        stopTalkAll();
+        changed = true;
+      }
+      if (state.replyTalkActive) {
+        stopReplyTalk();
+        changed = true;
+      }
+      updateTxAudioGate();
+      if (changed) {
+        broadcastLiveTalkState();
+        updateHeaderTxBadge();
+        renderButtons();
+      }
+    }
+
+    function setButtonListenVolume(btnId, val) {
+      const btn = state.buttons.find((b) => b.id === btnId);
+      if (!btn) return;
+      btn.listenVol = Number(val);
+      const label = document.getElementById(`rxVolVal-${btnId}`);
+      if (label) label.textContent = btn.listenVol + '%';
+      updateRemotePeerReceiveGains();
+      saveDevicePrefs();
+    }
+
+    function toggleButtonListenMute(btnId) {
+      const btn = state.buttons.find((b) => b.id === btnId);
+      if (!btn) return;
+      btn.listenMuted = !btn.listenMuted;
+      updateRemotePeerReceiveGains();
+      saveDevicePrefs();
+      renderButtons();
+    }
+
+    // Global Safety Release (prevents stuck PTT if mouse/touch leaves window)
+    window.addEventListener('mouseup', stopAllActiveTransmissions);
+    window.addEventListener('touchend', stopAllActiveTransmissions);
+    window.addEventListener('touchcancel', stopAllActiveTransmissions);
+    window.addEventListener('blur', stopAllActiveTransmissions);
+
+    /* =========================================================================
+       ROLES, PERMISSIONS & MANDATORY DEVICE JOIN MODAL
+       ========================================================================= */
+    function getActiveOperator() {
+      return state.roster.find((r) => r.id === state.activeOperatorId) || state.roster[0];
+    }
+
+    function getActiveOperatorName() {
+      return getActiveOperator()?.name || 'Director';
+    }
+
+    function hasDesignAccess() {
+      const perm = getActiveOperator()?.permissionRole || 'crew';
+      return state.adminUnlocked || perm === 'manager' || perm === 'admin';
+    }
+
+    function hasRoleAdminAccess() {
+      const perm = getActiveOperator()?.permissionRole || 'crew';
+      return state.adminUnlocked || perm === 'admin';
+    }
+
+    function getRoleBadgeMeta(permRole) {
+      if (permRole === 'admin') return { label: 'ADMIN', cls: 'bg-purple-950 text-yellow-300 border border-yellow-400' };
+      if (permRole === 'manager') return { label: 'MANAGER', cls: 'bg-yellow-300 text-purple-950 border border-purple-700' };
+      if (permRole === 'director') return { label: 'DIRECTOR', cls: 'bg-purple-200 text-purple-950 border border-purple-400' };
+      return { label: 'CREW', cls: 'bg-white text-purple-700 border border-purple-200' };
+    }
+
+    function openJoinModal(allowClose = false) {
+      const modal = document.getElementById('joinStudioModal');
+      const closeBtn = document.getElementById('closeJoinModalBtn');
+      const nameInput = document.getElementById('joinNameInput');
+      const posInput = document.getElementById('joinPositionInput');
+      const sel = document.getElementById('joinExistingSelect');
+      if (!modal) return;
+
+      if (closeBtn) closeBtn.classList.toggle('hidden', !allowClose);
+      document.getElementById('joinNameError')?.classList.add('hidden');
+
+      if (sel) {
+        sel.innerHTML = '<option value="">-- Or pick your existing name from Studio Roster --</option>' + state.roster
+          .map((p) => {
+            const rMeta = getRoleBadgeMeta(p.permissionRole);
+            return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.role)} • ${rMeta.label})</option>`;
+          }).join('');
+      }
+
+      if (allowClose) {
+        const cur = getActiveOperator();
+        if (nameInput && cur) nameInput.value = cur.name;
+        if (posInput && cur) posInput.value = cur.role;
+      } else {
+        if (nameInput) nameInput.value = '';
+        if (posInput) posInput.value = '';
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => nameInput?.focus(), 60);
+    }
+
+    function closeJoinModal() {
+      document.getElementById('joinStudioModal')?.classList.add('hidden');
+    }
+
+    function fillJoinFromExisting(rosterId) {
+      const person = state.roster.find((r) => r.id === rosterId);
+      if (!person) return;
+      const nameInput = document.getElementById('joinNameInput');
+      const posInput = document.getElementById('joinPositionInput');
+      if (nameInput) nameInput.value = person.name;
+      if (posInput) posInput.value = person.role;
+    }
+
+    async function submitJoinStudio() {
+      const nameVal = (document.getElementById('joinNameInput')?.value || '').trim();
+      const posVal = (document.getElementById('joinPositionInput')?.value || '').trim();
+      const pickedId = document.getElementById('joinExistingSelect')?.value || '';
+      const errEl = document.getElementById('joinNameError');
+
+      if (!nameVal) {
+        errEl?.classList.remove('hidden');
+        return;
+      }
+      errEl?.classList.add('hidden');
+
+      let matched = (pickedId && state.roster.find((r) => r.id === pickedId)) ||
+        state.roster.find((r) => r.name.toLowerCase() === nameVal.toLowerCase());
+
+      if (matched) {
+        const oldName = matched.name;
+        matched.name = nameVal;
+        if (posVal) matched.role = posVal;
+        matched.deviceUid = state.liveSync.userId;
+        state.buttons.forEach((b) => {
+          if (b.mode === 'single' && b.targetName === oldName) {
+            b.targetName = matched.name;
+            b.targetRole = matched.role;
+          }
+        });
+        state.activeOperatorId = matched.id;
+      } else {
+        const newPerson = {
+          id: 'u-' + Date.now().toString(36),
+          name: nameVal,
+          role: posVal || 'Studio Device',
+          permissionRole: 'crew',
+          deviceUid: state.liveSync.userId
+        };
+        state.roster.push(newPerson);
+        state.activeOperatorId = newPerson.id;
+
+        const hasBtn = state.buttons.some((b) => b.mode === 'single' && b.targetName.toLowerCase() === newPerson.name.toLowerCase());
+        if (!hasBtn) {
+          const nextNum = state.buttons.length + 1;
+          state.buttons.push({
+            id: 'btn-' + Date.now().toString(36),
+            label: `Button ${String.fromCharCode(64 + Math.min(26, nextNum))}`,
+            mode: 'single',
+            targetName: newPerson.name,
+            targetRole: newPerson.role,
+            groupIds: [],
+            groupTitle: '',
+            hotkey: nextNum <= 9 ? String(nextNum) : '',
+            listenVol: 90,
+            listenMuted: false
+          });
+        }
+      }
+
+      state.hasJoinedThisDevice = true;
+      closeJoinModal();
+      saveSharedStudioState();
+      saveDevicePrefs();
+      renderAll();
+
+      if (window.quackCloudSync) window.quackCloudSync.updatePresence();
+      sendWsPacket({
+        type: 'register_peer',
+        userId: state.liveSync.userId,
+        name: getActiveOperatorName(),
+        operatorId: state.activeOperatorId
+      });
+
+      ensureAudioContext();
+      await startLiveAudioEngine();
+      showToast(`Joined live as ${getActiveOperatorName()}`);
+    }
+
+    function setActiveOperator(id) {
+      state.activeOperatorId = id;
+      saveDevicePrefs();
+      renderAll();
+      if (window.quackCloudSync) window.quackCloudSync.updatePresence();
+      sendWsPacket({
+        type: 'register_peer',
+        userId: state.liveSync.userId,
+        name: getActiveOperatorName(),
+        operatorId: state.activeOperatorId
+      });
+    }
+
+    /* =========================================================================
+       VIEW SWITCHING & DESKTOP / MOBILE MODE
+       ========================================================================= */
+    function switchView(view) {
+      state.currentView = view;
+      ['keypanel', 'quack', 'deck'].forEach((v) => {
+        const sec = document.getElementById(`view-${v}`);
+        const nav = document.getElementById(`navBtn-${v}`);
+        if (sec) sec.classList.toggle('hidden', v !== view);
+        if (nav) {
+          nav.className = v === view
+            ? 'px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 bg-purple-950 text-yellow-200 shadow-sm'
+            : 'px-3 sm:px-4 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 text-purple-900 hover:bg-white/70';
+        }
+      });
+
+      // Keep sidebar clean on Quack Page (only buttons visible on Quack Page)
+      const sidebar = document.getElementById('studioSidebar');
+      if (sidebar) sidebar.classList.toggle('hidden', view === 'quack');
+      renderButtons();
+    }
+
+    function toggleLayoutMode() {
+      state.layoutMode = state.layoutMode === 'desktop' ? 'mobile' : 'desktop';
+      applyLayoutMode();
+      saveDevicePrefs();
+    }
+
+    function applyLayoutMode() {
+      const shell = document.getElementById('studioViewportShell');
+      const icon = document.getElementById('layoutModeIcon');
+      const label = document.getElementById('layoutModeLabel');
+      const isMobile = state.layoutMode === 'mobile';
+      if (shell) shell.classList.toggle('mobile-mode-active', isMobile);
+      if (icon) icon.className = isMobile ? 'fa-solid fa-desktop text-purple-700' : 'fa-solid fa-mobile-screen-button text-purple-700';
+      if (label) label.textContent = isMobile ? 'Desktop Mode' : 'Mobile Mode';
+    }
+
+    /* =========================================================================
+       RENDERING: OPERATOR, ROSTER, KEYPANEL, QUACK PAGE & DECK BINDINGS
+       ========================================================================= */
+    function getButtonDestinationText(btn) {
+      if (btn.mode === 'all') return 'ALL STUDIO CALL';
+      if (btn.mode === 'group') {
+        if (btn.groupTitle && btn.groupTitle.trim()) return btn.groupTitle.trim();
+        const names = (btn.groupIds || [])
+          .map((id) => state.roster.find((r) => r.id === id)?.name)
+          .filter(Boolean);
+        return names.length ? names.join(' + ') : 'Custom Group';
+      }
+      return btn.targetName || btn.label;
+    }
+
+    function getButtonSubText(btn) {
+      if (btn.mode === 'all') return 'Partyline Broadcast Bus';
+      if (btn.mode === 'group') {
+        const names = (btn.groupIds || [])
+          .map((id) => state.roster.find((r) => r.id === id)?.name)
+          .filter(Boolean);
+        return names.length ? `Group (${names.length}): ${names.join(', ')}` : 'Multi-Person Group';
+      }
+      if (btn.targetRole) return btn.targetRole;
+      const match = state.roster.find((r) => r.name.toLowerCase() === (btn.targetName || '').toLowerCase());
+      return match ? match.role : 'Direct Studio Channel';
+    }
+
+    function isButtonReceivingRemote(btn) {
+      const talkers = Object.values(state.liveSync.remoteTalkers || {});
+      return talkers.some((t) => {
+        if (btn.mode === 'all' && t.talkAll) return true;
+        if (Array.isArray(t.buttonIds) && t.buttonIds.includes(btn.id)) return true;
+        if (btn.mode === 'single' && t.from && btn.targetName && t.from.toLowerCase() === btn.targetName.toLowerCase()) return true;
+        return false;
+      });
+    }
+
+    function renderOperatorSelect() {
+      const sel = document.getElementById('operatorSelect');
+      if (sel) {
+        sel.innerHTML = state.roster.map((p) => {
+          const rm = getRoleBadgeMeta(p.permissionRole);
+          return `<option value="${escapeHtml(p.id)}" ${p.id === state.activeOperatorId ? 'selected' : ''}>${escapeHtml(p.name)} — ${escapeHtml(p.role)} (${rm.label})</option>`;
+        }).join('');
+      }
+      const replyEl = document.getElementById('replyCallerName');
+      if (replyEl) replyEl.textContent = state.lastCallerName;
+    }
+
+    function renderRoster() {
+      const badge = document.getElementById('rosterCountBadge');
+      const manageBtn = document.getElementById('manageRosterBtn');
+      const addBtn = document.getElementById('addButtonBtn');
+      const addGroupBtn = document.getElementById('addGroupBtn');
+      const list = document.getElementById('rosterList');
+      const canEdit = hasDesignAccess();
+
+      if (badge) badge.textContent = String(state.roster.length);
+      if (manageBtn) manageBtn.classList.toggle('hidden', !canEdit);
+      if (addBtn) addBtn.classList.toggle('hidden', !canEdit);
+      if (addGroupBtn) addGroupBtn.classList.toggle('hidden', !canEdit);
+
+      if (!list) return;
+      list.innerHTML = state.roster.map((person) => {
+        const isMe = person.id === state.activeOperatorId;
+        const isDir = person.id === 'director' || person.permissionRole === 'director';
+        const roleMeta = getRoleBadgeMeta(person.permissionRole || 'crew');
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${isMe ? 'bg-yellow-50 border-yellow-300' : 'bg-purple-50/70 border-purple-100'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full ${isMe ? 'bg-emerald-500' : 'bg-purple-400'} shrink-0"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-purple-950 truncate flex items-center gap-1">
+                  ${isDir ? '<i class="fa-solid fa-crown text-amber-500 text-[10px]"></i>' : ''}
+                  <span>${escapeHtml(person.name)}</span>
+                </div>
+                <div class="text-[10px] font-semibold text-purple-700 truncate">${escapeHtml(person.role)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="font-mono text-[8px] font-black px-1.5 py-0.5 rounded ${roleMeta.cls}">${roleMeta.label}</span>
+              ${isMe ? '<span class="font-mono text-[8px] font-black px-1.5 py-0.5 rounded bg-emerald-600 text-white">YOU</span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderButtons() {
+      const grid = document.getElementById('keypanelGrid');
+      const quackGrid = document.getElementById('quackOnlyGrid');
+      const deckGrid = document.getElementById('deckBindingGrid');
+      const canEdit = hasDesignAccess();
+
+      if (grid) {
+        grid.innerHTML = state.buttons.map((btn) => {
+          const isTx = state.activeTalkIds.has(btn.id) || (btn.mode === 'all' && state.talkAllActive);
+          const isRx = isButtonReceivingRemote(btn);
+          const destText = getButtonDestinationText(btn);
+          const subText = getButtonSubText(btn);
+          const modeTag = btn.mode === 'all' ? 'BUS' : (btn.mode === 'group' ? 'GRP' : 'P2P');
+
+          return `
+            <div class="keypanel-card rounded-2xl overflow-hidden flex flex-col ${isTx ? 'tx-active' : (isRx ? 'rx-active' : '')}">
+              <!-- Top Tally Bar -->
+              <div class="h-1.5 w-full ${isTx ? 'bg-purple-950' : (isRx ? 'bg-purple-600 animate-tally' : (btn.mode === 'all' ? 'bg-yellow-400' : 'bg-purple-200'))}"></div>
+
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <!-- Header Row -->
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                      <span class="font-mono text-[9px] font-black px-1.5 py-0.5 rounded ${btn.mode === 'all' ? 'bg-yellow-200 text-purple-950' : 'bg-purple-100 text-purple-900'}">${modeTag}</span>
+                      <span class="text-[11px] font-black uppercase tracking-wider text-purple-700 truncate">${escapeHtml(btn.label)}</span>
+                      ${btn.hotkey ? `<span class="font-mono text-[9px] font-black px-1.5 py-0.5 rounded bg-white border border-purple-200 text-purple-800">KEY ${escapeHtml(btn.hotkey)}</span>` : ''}
+                    </div>
+                    <h3 class="text-base font-black text-purple-950 truncate">${escapeHtml(destText)}</h3>
+                    <p class="text-[11px] font-semibold text-purple-700 truncate">${escapeHtml(subText)}</p>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${isRx ? '<span class="font-mono text-[9px] font-black px-1.5 py-0.5 rounded bg-purple-900 text-yellow-300 animate-tally">RX LIVE</span>' : ''}
+                    ${canEdit ? `
+                      <button type="button" onclick="openEditButtonModal('${escapeJs(btn.id)}')" class="px-2.5 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[11px] font-black" title="Edit & Assign">
+                        <i class="fa-solid fa-pen"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+
+                <!-- Momentary Push-To-Talk Button -->
+                <button type="button"
+                  onmousedown="startTalk('${escapeJs(btn.id)}', event)"
+                  onmouseup="stopTalk('${escapeJs(btn.id)}')"
+                  onmouseleave="stopTalk('${escapeJs(btn.id)}')"
+                  ontouchstart="startTalk('${escapeJs(btn.id)}', event)"
+                  ontouchend="stopTalk('${escapeJs(btn.id)}')"
+                  ontouchcancel="stopTalk('${escapeJs(btn.id)}')"
+                  class="ptt-trigger-btn w-full py-3.5 px-4 rounded-xl border-2 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 ${isTx ? 'ptt-btn-active' : 'bg-gradient-to-r from-purple-100 via-purple-50 to-yellow-100 hover:from-purple-200 hover:to-yellow-200 text-purple-950 border-purple-300'}">
+                  <i class="fa-solid ${isTx ? 'fa-tower-broadcast' : 'fa-microphone'}"></i>
+                  <span>${isTx ? 'ON AIR — RELEASE TO STOP' : 'HOLD TO TALK (PTT)'}</span>
+                </button>
+
+                <!-- Per-Channel RX Volume & Listen Mute -->
+                <div class="flex items-center gap-2 pt-1 border-t border-purple-100/90">
+                  <button type="button" onclick="toggleButtonListenMute('${escapeJs(btn.id)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-black border shrink-0 ${btn.listenMuted ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-purple-50 text-purple-900 border-purple-200 hover:bg-purple-100'}">
+                    <i class="fa-solid ${btn.listenMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>
+                  </button>
+                  <input type="range" min="0" max="100" value="${btn.listenVol}" oninput="setButtonListenVolume('${escapeJs(btn.id)}', this.value)" class="studio-fader flex-1 ${btn.listenMuted ? 'opacity-40' : ''}" />
+                  <span id="rxVolVal-${escapeHtml(btn.id)}" class="font-mono text-[10px] font-bold text-purple-900 w-8 text-right">${btn.listenVol}%</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Quack Page: Pure buttons showing ONLY the name of who/where it talks to
+      if (quackGrid) {
+        quackGrid.innerHTML = state.buttons.map((btn) => {
+          const isTx = state.activeTalkIds.has(btn.id) || (btn.mode === 'all' && state.talkAllActive);
+          const isRx = isButtonReceivingRemote(btn);
+          const destText = getButtonDestinationText(btn);
+          return `
+            <button type="button"
+              onmousedown="startTalk('${escapeJs(btn.id)}', event)"
+              onmouseup="stopTalk('${escapeJs(btn.id)}')"
+              onmouseleave="stopTalk('${escapeJs(btn.id)}')"
+              ontouchstart="startTalk('${escapeJs(btn.id)}', event)"
+              ontouchend="stopTalk('${escapeJs(btn.id)}')"
+              ontouchcancel="stopTalk('${escapeJs(btn.id)}')"
+              class="quack-dest-btn min-h-[120px] sm:min-h-[145px] p-6 rounded-3xl flex items-center justify-center text-center ${isTx ? 'tx-active' : (isRx ? 'rx-active' : '')}">
+              <span class="text-xl sm:text-2xl font-black tracking-tight leading-snug break-words">${escapeHtml(destText)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Deck & Companion Key Binding Cards
+      if (deckGrid) {
+        deckGrid.innerHTML = state.buttons.map((btn) => {
+          const isBinding = state.bindingKeyForButtonId === btn.id;
+          const destText = getButtonDestinationText(btn);
+          return `
+            <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-black uppercase text-purple-700">${escapeHtml(btn.label)} • <span class="font-mono">${escapeHtml(btn.id)}</span></div>
+                  <div class="text-sm font-black text-purple-950 truncate">${escapeHtml(destText)}</div>
+                </div>
+                <span class="font-mono text-xs font-black px-2 py-1 rounded-lg bg-yellow-200 text-purple-950 border border-yellow-400 shrink-0">
+                  ${btn.hotkey ? 'KEY ' + escapeHtml(btn.hotkey) : 'UNBOUND'}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="beginBindStreamDeckKey('${escapeJs(btn.id)}')" class="px-2.5 py-2 rounded-xl text-[11px] font-black transition ${isBinding ? 'bg-yellow-300 text-purple-950 border-2 border-purple-900 animate-pulse' : 'bg-white hover:bg-purple-100 text-purple-950 border border-purple-300'}">
+                  ${isBinding ? 'Press Any Key...' : 'Bind Key'}
+                </button>
+                <button type="button"
+                  onmousedown="startTalk('${escapeJs(btn.id)}', event)"
+                  onmouseup="stopTalk('${escapeJs(btn.id)}')"
+                  onmouseleave="stopTalk('${escapeJs(btn.id)}')"
+                  ontouchstart="startTalk('${escapeJs(btn.id)}', event)"
+                  ontouchend="stopTalk('${escapeJs(btn.id)}')"
+                  class="ptt-trigger-btn px-2.5 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-[11px] font-black">
+                  Hold Test PTT
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAll() {
+      renderOperatorSelect();
+      renderRoster();
+      updateAdminBadge();
+      updateMicMuteButtonUI();
+      updateAwarenessButtonUI();
+      renderButtons();
+    }
+
+    /* =========================================================================
+       ADMIN DESIGN MODE (PASSWORD: ttvkl2026), ROLES & BUTTON EDITOR
+       ========================================================================= */
+    function openAdminModal() {
+      if (state.adminUnlocked) {
+        state.adminUnlocked = false;
+        renderAll();
+        showToast('Admin Design Mode Locked');
+        return;
+      }
+      const input = document.getElementById('adminPasswordInput');
+      if (input) input.value = '';
+      document.getElementById('adminPasswordError')?.classList.add('hidden');
+      document.getElementById('adminModal')?.classList.remove('hidden');
+      setTimeout(() => input?.focus(), 60);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal')?.classList.add('hidden');
+    }
+
+    function verifyAdminPassword() {
+      const val = (document.getElementById('adminPasswordInput')?.value || '').trim();
+      if (val === ADMIN_PASSWORD) {
+        state.adminUnlocked = true;
+        closeAdminModal();
+        renderAll();
+        showToast('Admin Design Mode Unlocked');
+      } else {
+        document.getElementById('adminPasswordError')?.classList.remove('hidden');
+      }
+    }
+
+    function updateAdminBadge() {
+      const badge = document.getElementById('adminLockBadge');
+      const btn = document.getElementById('adminToggleBtn');
+      const perm = getActiveOperator()?.permissionRole || 'crew';
+      const isManagerOnly = !state.adminUnlocked && perm === 'manager';
+      const isAdmin = state.adminUnlocked || perm === 'admin';
+
+      if (badge) {
+        if (isAdmin) {
+          badge.textContent = 'ADMIN UNLOCKED';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-yellow-300 text-purple-950 border border-purple-700';
+        } else if (isManagerOnly) {
+          badge.textContent = 'PAGE MANAGER';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-400';
+        } else {
+          badge.textContent = 'LOCKED';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-white text-purple-900 border border-purple-300';
+        }
+      }
+      if (btn) {
+        btn.innerHTML = state.adminUnlocked
+          ? '<i class="fa-solid fa-lock-open"></i><span>Lock Admin Design Mode</span>'
+          : '<i class="fa-solid fa-lock"></i><span>Admin Design Mode</span>';
+      }
+    }
+
+    function openRosterModal() {
+      if (!hasDesignAccess()) return;
+      renderRosterEditor();
+      document.getElementById('rosterModal')?.classList.remove('hidden');
+    }
+
+    function closeRosterModal() {
+      document.getElementById('rosterModal')?.classList.add('hidden');
+    }
+
+    function renderRosterEditor() {
+      const wrap = document.getElementById('rosterEditorList');
+      if (!wrap) return;
+      const canSetRoles = hasRoleAdminAccess();
+
+      wrap.innerHTML = state.roster.map((person, idx) => {
+        const isDir = person.id === 'director';
+        const perm = person.permissionRole || (isDir ? 'admin' : 'crew');
+        return `
+          <div class="p-3 rounded-2xl ${perm === 'admin' ? 'bg-yellow-50 border-2 border-yellow-400' : (perm === 'manager' ? 'bg-emerald-50/70 border border-emerald-300' : 'bg-purple-50 border border-purple-200')} grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-4">
+              <label class="block text-[9px] font-black uppercase text-purple-800 mb-0.5">${isDir ? 'Director / Host Name' : 'Person Name'}</label>
+              <input id="rosterName-${idx}" type="text" value="${escapeHtml(person.name)}" class="w-full rounded-lg border border-purple-300 bg-white px-2.5 py-1.5 text-xs font-bold text-purple-950" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[9px] font-black uppercase text-purple-800 mb-0.5">Position / Station</label>
+              <input id="rosterRole-${idx}" type="text" value="${escapeHtml(person.role)}" class="w-full rounded-lg border border-purple-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-purple-950" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[9px] font-black uppercase text-purple-800 mb-0.5">Page Role</label>
+              <select id="rosterPerm-${idx}" ${canSetRoles ? '' : 'disabled'} class="w-full rounded-lg border border-purple-300 bg-white px-2 py-1.5 text-xs font-bold text-purple-950 ${canSetRoles ? '' : 'opacity-60'}">
+                <option value="crew" ${perm === 'crew' ? 'selected' : ''}>Crew</option>
+                <option value="director" ${perm === 'director' ? 'selected' : ''}>Director</option>
+                <option value="manager" ${perm === 'manager' ? 'selected' : ''}>Page Manager</option>
+                <option value="admin" ${perm === 'admin' ? 'selected' : ''}>Studio Admin</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex items-end justify-end gap-1.5 pt-2 sm:pt-4">
+              <button type="button" onclick="saveRosterPersonRow(${idx})" class="px-2.5 py-1.5 rounded-lg bg-purple-900 hover:bg-purple-800 text-yellow-200 text-[11px] font-black">Save</button>
+              ${!isDir ? `
+                <button type="button" onclick="deleteRosterPerson(${idx})" class="px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold" title="Remove Person">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveRosterPersonRow(idx) {
+      const person = state.roster[idx];
+      if (!person) return;
+      const oldName = person.name;
+      const newName = (document.getElementById(`rosterName-${idx}`)?.value || '').trim();
+      const newRole = (document.getElementById(`rosterRole-${idx}`)?.value || '').trim();
+      const newPerm = document.getElementById(`rosterPerm-${idx}`)?.value || person.permissionRole || 'crew';
+      if (!newName) return;
+
+      person.name = newName;
+      person.role = newRole || person.role;
+      if (hasRoleAdminAccess()) person.permissionRole = newPerm;
+
+      state.buttons.forEach((b) => {
+        if (b.mode === 'single' && b.targetName === oldName) {
+          b.targetName = person.name;
+          b.targetRole = person.role;
+        }
+      });
+
+      saveSharedStudioState();
+      renderAll();
+      renderRosterEditor();
+      showToast(`Saved ${person.name} (${getRoleBadgeMeta(person.permissionRole).label})`);
+    }
+
+    function deleteRosterPerson(idx) {
+      const person = state.roster[idx];
+      if (!person || person.id === 'director') return;
+      state.roster.splice(idx, 1);
+      if (state.activeOperatorId === person.id) {
+        state.activeOperatorId = state.roster[0]?.id || 'director';
+      }
+      saveSharedStudioState();
+      renderAll();
+      renderRosterEditor();
+      showToast(`Removed ${person.name}`);
+    }
+
+    function addPersonFromRosterModal() {
+      const nameInput = document.getElementById('newPersonNameInput');
+      const roleInput = document.getElementById('newPersonRoleInput');
+      const permInput = document.getElementById('newPersonPermInput');
+      const name = (nameInput?.value || '').trim();
+      const role = (roleInput?.value || '').trim() || 'Studio Crew';
+      const perm = hasRoleAdminAccess() ? (permInput?.value || 'crew') : 'crew';
+      if (!name) {
+        showToast('Enter a person name first');
+        return;
+      }
+      state.roster.push({ id: 'p-' + Date.now(), name, role, permissionRole: perm });
+      if (nameInput) nameInput.value = '';
+      if (roleInput) roleInput.value = '';
+      saveSharedStudioState();
+      renderAll();
+      renderRosterEditor();
+      showToast(`Added ${name} (${getRoleBadgeMeta(perm).label})`);
+    }
+
+    function addNewButtonSlot(mode = 'single') {
+      if (!hasDesignAccess()) return;
+      const idx = state.buttons.length + 1;
+      const newBtn = {
+        id: 'btn-' + Date.now().toString(36),
+        label: mode === 'group' ? `Group ${idx}` : `Button ${String.fromCharCode(64 + Math.min(26, idx))}`,
+        mode,
+        targetName: mode === 'group' ? 'Custom Group' : `Person ${idx}`,
+        targetRole: mode === 'group' ? 'Multi-Target' : 'Studio Crew',
+        groupIds: mode === 'group' ? state.roster.slice(1, 3).map((r) => r.id) : [],
+        groupTitle: mode === 'group' ? `Crew Group ${idx}` : '',
+        hotkey: idx <= 9 ? String(idx) : '',
+        listenVol: 90,
+        listenMuted: false
+      };
+      state.buttons.push(newBtn);
+      saveSharedStudioState();
+      renderButtons();
+      openEditButtonModal(newBtn.id);
+    }
+
+    function openEditButtonModal(btnId) {
+      if (!hasDesignAccess()) return;
+      const btn = state.buttons.find((b) => b.id === btnId);
+      if (!btn) return;
+      state.editingButtonId = btn.id;
+
+      document.getElementById('editButtonModalTitle').textContent = `Edit & Assign — ${btn.label}`;
+      document.getElementById('editBtnLabelInput').value = btn.label || '';
+      document.getElementById('editBtnModeSelect').value = btn.mode || 'single';
+      document.getElementById('editBtnTargetNameInput').value = btn.targetName || '';
+      document.getElementById('editBtnTargetRoleInput').value = btn.targetRole || '';
+      document.getElementById('editBtnGroupTitleInput').value = btn.groupTitle || '';
+      document.getElementById('editBtnHotkeyInput').value = btn.hotkey || '';
+
+      const quickPick = document.getElementById('editBtnRosterQuickPick');
+      if (quickPick) {
+        quickPick.innerHTML = '<option value="">-- Pick from Studio Server Roster --</option>' +
+          state.roster.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.role)})</option>`).join('') +
+          '<option value="__ALL__">ALL STUDIO CALL (Partyline Broadcast)</option>';
+      }
+
+      const checklist = document.getElementById('editGroupChecklist');
+      if (checklist) {
+        const selectedSet = new Set(btn.groupIds || []);
+        checklist.innerHTML = state.roster.map((r) => `
+          <label class="flex items-center gap-2 bg-white border border-purple-200 rounded-xl px-2.5 py-2 text-xs font-bold text-purple-950 cursor-pointer">
+            <input type="checkbox" class="group-target-cb accent-purple-900 w-4 h-4" value="${escapeHtml(r.id)}" ${selectedSet.has(r.id) ? 'checked' : ''} />
+            <span class="truncate">${escapeHtml(r.name)}</span>
+          </label>
+        `).join('');
+      }
+
+      toggleEditModeSections();
+      document.getElementById('editButtonModal')?.classList.remove('hidden');
+    }
+
+    function closeEditButtonModal() {
+      document.getElementById('editButtonModal')?.classList.add('hidden');
+      state.editingButtonId = null;
+    }
+
+    function toggleEditModeSections() {
+      const mode = document.getElementById('editBtnModeSelect')?.value || 'single';
+      document.getElementById('editSingleSection')?.classList.toggle('hidden', mode !== 'single');
+      document.getElementById('editGroupSection')?.classList.toggle('hidden', mode !== 'group');
+    }
+
+    function applyRosterQuickPick(val) {
+      if (!val) return;
+      if (val === '__ALL__') {
+        document.getElementById('editBtnModeSelect').value = 'all';
+        toggleEditModeSections();
+        return;
+      }
+      const person = state.roster.find((r) => r.id === val);
+      if (!person) return;
+      document.getElementById('editBtnTargetNameInput').value = person.name;
+      document.getElementById('editBtnTargetRoleInput').value = person.role;
+    }
+
+    function quickAddTypedPersonToRoster() {
+      const name = (document.getElementById('editBtnTargetNameInput')?.value || '').trim();
+      const role = (document.getElementById('editBtnTargetRoleInput')?.value || '').trim() || 'Studio Crew';
+      if (!name) {
+        showToast('Type a person name first');
+        return;
+      }
+      if (!state.roster.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
+        state.roster.push({ id: 'p-' + Date.now().toString(36), name, role, permissionRole: 'crew' });
+        saveSharedStudioState();
+        renderAll();
+        showToast(`Added ${name} to Studio Server Roster`);
+      } else {
+        showToast(`${name} is already on the roster`);
+      }
+    }
+
+    function setAllGroupCheckboxes(checked) {
+      document.querySelectorAll('.group-target-cb').forEach((cb) => { cb.checked = checked; });
+    }
+
+    function saveEditingButton() {
+      const btn = state.buttons.find((b) => b.id === state.editingButtonId);
+      if (!btn) return;
+
+      const label = (document.getElementById('editBtnLabelInput')?.value || '').trim();
+      const mode = document.getElementById('editBtnModeSelect')?.value || 'single';
+      const targetName = (document.getElementById('editBtnTargetNameInput')?.value || '').trim();
+      const targetRole = (document.getElementById('editBtnTargetRoleInput')?.value || '').trim();
+      const groupTitle = (document.getElementById('editBtnGroupTitleInput')?.value || '').trim();
+      const hotkey = (document.getElementById('editBtnHotkeyInput')?.value || '').trim().toUpperCase();
+
+      btn.label = label || btn.label;
+      btn.mode = mode;
+      btn.hotkey = hotkey;
+
+      if (mode === 'all') {
+        btn.targetName = 'ALL STUDIO CALL';
+        btn.targetRole = 'Partyline Broadcast';
+      } else if (mode === 'group') {
+        const checkedIds = Array.from(document.querySelectorAll('.group-target-cb:checked')).map((cb) => cb.value);
+        btn.groupIds = checkedIds;
+        btn.groupTitle = groupTitle;
+        btn.targetName = groupTitle || 'Custom Group';
+      } else {
+        btn.targetName = targetName || btn.targetName;
+        btn.targetRole = targetRole;
+      }
+
+      closeEditButtonModal();
+      saveSharedStudioState();
+      renderAll();
+      showToast(`Updated ${btn.label}`);
+    }
+
+    function deleteEditingButton() {
+      if (state.buttons.length <= 1) {
+        showToast('Keep at least 1 button on the keypanel');
+        return;
+      }
+      state.buttons = state.buttons.filter((b) => b.id !== state.editingButtonId);
+      closeEditButtonModal();
+      saveSharedStudioState();
+      renderAll();
+      showToast('Button removed');
+    }
+
+    function openAudioModal() {
+      syncAudioControlWidgets();
+      renderAudioHardwareUI();
+      document.getElementById('audioModal')?.classList.remove('hidden');
+      scanAudioDevices(false);
+    }
+
+    function closeAudioModal() {
+      document.getElementById('audioModal')?.classList.add('hidden');
+    }
+
+    /* =========================================================================
+       1-PC HOST URL, AUTO LOCAL IP DETECTION, WEBSOCKET & STREAM DECK PAIRING
+       ========================================================================= */
+    function getStudioWsUrl() {
+      if (state.customServerUrl && state.customServerUrl.trim()) {
+        return state.customServerUrl.trim();
+      }
+      if (window.location.protocol === 'https:' && window.location.host && !window.location.host.includes('github.io') && !window.location.host.includes('googleusercontent.com')) {
+        return `wss://${window.location.host}/quack-studio`;
+      }
+      if (window.location.protocol === 'http:' && window.location.port === state.serverPort && window.location.hostname) {
+        return `ws://${window.location.host}/quack-studio`;
+      }
+      return `ws://${state.localIp}:${state.serverPort}/quack-studio`;
+    }
+
+    function updateServerIpDisplays() {
+      const wsUrl = getStudioWsUrl();
+      const ipText = document.getElementById('detectedIpText');
+      const wsPrev = document.getElementById('detectedWsPreview');
+      const ipInput = document.getElementById('customServerIpInput');
+      const portInput = document.getElementById('customServerPortInput');
+      const remoteInput = document.getElementById('remoteServerUrlInput');
+      const compCode = document.getElementById('companionEndpointCode');
+
+      if (ipText) ipText.textContent = state.customServerUrl ? 'Remote Tunnel' : state.localIp;
+      if (wsPrev) wsPrev.textContent = wsUrl;
+      if (ipInput) ipInput.value = state.localIp;
+      if (portInput) portInput.value = state.serverPort;
+      if (remoteInput && state.customServerUrl) remoteInput.value = state.customServerUrl;
+      if (compCode) compCode.textContent = wsUrl;
+    }
+
+    async function detectLocalIp(notify = false) {
+      const host = window.location.hostname;
+      if (host && /^(\d{1,3}\.){3}\d{1,3}$/.test(host) && host !== '127.0.0.1') {
+        state.localIp = host;
+        updateServerIpDisplays();
+        if (notify) showToast(`Detected Studio LAN IP: ${host}`);
+        return;
+      }
+
+      // Probe LAN IP via WebRTC ICE candidate
+      try {
+        const pc = new RTCPeerConnection({ iceServers: [] });
+        pc.createDataChannel('ip-probe');
+        let foundIp = null;
+
+        await new Promise((resolve) => {
+          const timeout = setTimeout(resolve, 1400);
+          pc.onicecandidate = (ev) => {
+            if (!ev || !ev.candidate || !ev.candidate.candidate) return;
+            const ipMatch = ev.candidate.candidate.match(/\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/);
+            if (ipMatch && ipMatch[1]) {
+              foundIp = ipMatch[1];
+              clearTimeout(timeout);
+              resolve();
+            }
+          };
+          pc.createOffer().then((offer) => pc.setLocalDescription(offer)).catch(() => resolve());
+        });
+        pc.close();
+
+        if (foundIp) {
+          state.localIp = foundIp;
+        }
+      } catch (e) {}
+
+      updateServerIpDisplays();
+      if (notify) showToast(`Studio IP scanned: ${state.localIp}`);
+    }
+
+    function copyStudioEndpoint() {
+      copyTextFallback(getStudioWsUrl(), 'Copied Studio WebSocket URL');
+    }
+
+    function applyRemoteUrlOverride() {
+      let url = (document.getElementById('remoteServerUrlInput')?.value || '').trim();
+      if (url) {
+        if (url.startsWith('https://')) url = url.replace('https://', 'wss://');
+        if (url.startsWith('http://')) url = url.replace('http://', 'ws://');
+        if (!url.startsWith('ws://') && !url.startsWith('wss://')) url = 'wss://' + url;
+        if (!url.includes('/quack-studio')) url = url.replace(/\/$/, '') + '/quack-studio';
+      }
+      state.customServerUrl = url;
+      saveSharedStudioState();
+      updateServerIpDisplays();
+      if (state.wsConnected) {
+        toggleServerConnection();
+        toggleServerConnection();
+      }
+      showToast(url ? `1-PC Remote Host set: ${url}` : 'Cleared remote URL (using LAN IP)');
+    }
+
+    function applyCustomServerEndpoint() {
+      const ip = (document.getElementById('customServerIpInput')?.value || '').trim();
+      const port = (document.getElementById('customServerPortInput')?.value || '').trim() || '8765';
+      state.customServerUrl = '';
+      if (ip) state.localIp = ip;
+      state.serverPort = port;
+      const remoteInput = document.getElementById('remoteServerUrlInput');
+      if (remoteInput) remoteInput.value = '';
+      saveSharedStudioState();
+      updateServerIpDisplays();
+      showToast(`Endpoint updated to ${getStudioWsUrl()}`);
+    }
+
+    function sendWsPacket(payload) {
+      if (state.wsSocket && state.wsSocket.readyState === WebSocket.OPEN) {
+        try { state.wsSocket.send(JSON.stringify(payload)); } catch (e) {}
+      }
+    }
+
+    function toggleServerConnection() {
+      const badge = document.getElementById('serverStatusBadge');
+      const btn = document.getElementById('connectServerBtn');
+
+      if (state.wsConnected) {
+        if (state.wsSocket) {
+          try { state.wsSocket.close(); } catch (e) {}
+          state.wsSocket = null;
+        }
+        state.wsConnected = false;
+        if (badge) {
+          badge.textContent = 'Local Ready';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-purple-900 border border-yellow-300';
+        }
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-link"></i><span>Connect Host</span>';
+        showToast('Disconnected from 1-PC Studio Host');
+        return;
+      }
+
+      const wsUrl = getStudioWsUrl();
+      state.wsConnected = true;
+      if (badge) {
+        badge.textContent = 'Host Linked';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300';
+      }
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-link-slash"></i><span>Disconnect</span>';
+
+      try {
+        const ws = new WebSocket(wsUrl);
+        state.wsSocket = ws;
+        ws.onopen = () => {
+          sendWsPacket({
+            type: 'register_peer',
+            userId: state.liveSync.userId,
+            name: getActiveOperatorName(),
+            operatorId: state.activeOperatorId
+          });
+          showToast(`Connected to 1-PC Host: ${wsUrl}`);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.action === 'ptt_down' && msg.buttonId) startTalk(msg.buttonId);
+            if (msg.action === 'ptt_up' && msg.buttonId) stopTalk(msg.buttonId);
+            if (msg.action === 'toggle_mic_mute') toggleMicMute();
+            if (msg.type === 'studio_state_sync' && msg.data) {
+              applySharedStudioConfig(msg.data, true);
+            }
+            if (msg.type === 'peer_list' && Array.isArray(msg.peers)) {
+              const ids = msg.peers.map((p) => p.userId).filter(Boolean);
+              updateLiveSyncIndicators(true, Math.max(1, ids.length), state.liveSync.userId);
+              rtcManager.syncPeers(ids);
+            }
+            if (msg.type === 'rtc_signal' && msg.to === state.liveSync.userId) {
+              rtcManager.handleSignal(msg.from, msg.payload);
+            }
+            if (msg.type === 'live_talk_state' && msg.talker) {
+              applyRemoteLiveActivity({ talker: msg.talker });
+            }
+            if (msg.type === 'quack_cue') {
+              triggerAwarenessAlert(`Quack Studio Cue from ${msg.from || 'Studio Crew'}`, false);
+            }
+            if (msg.type === 'incoming_call') {
+              state.lastCallerName = msg.from || 'Studio Crew';
+              renderOperatorSelect();
+              triggerAwarenessAlert(`Incoming Call from ${state.lastCallerName}`, false);
+            }
+          } catch (e) {}
+        };
+        ws.onerror = () => {};
+      } catch (e) {}
+
+      showToast(`1-PC Studio Host Bridge armed @ ${wsUrl}`);
+    }
+
+    function pairStreamDeckOneClick() {
+      const status = document.getElementById('deckPairStatus');
+      if (status) {
+        status.textContent = 'PAIRED • HOTKEYS LIVE';
+        status.className = 'font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300';
+      }
+      if (!state.wsConnected) toggleServerConnection();
+      showToast('Stream Deck paired! Press & hold mapped keys (1–9) for instant PTT');
+    }
+
+    function beginBindStreamDeckKey(btnId) {
+      state.bindingKeyForButtonId = btnId;
+      renderButtons();
+      showToast('Press any Stream Deck / keyboard key to bind');
+    }
+
+    function buildCompanionProfileJson() {
+      return JSON.stringify({
+        app: 'Quack Intercom — Intercom by Haqu\'s Design',
+        websocketEndpoint: getStudioWsUrl(),
+        mode: 'momentary_ptt',
+        buttons: state.buttons.map((b) => ({
+          buttonId: b.id,
+          label: b.label,
+          destination: getButtonDestinationText(b),
+          hotkey: b.hotkey || '',
+          pressPayload: { action: 'ptt_down', buttonId: b.id },
+          releasePayload: { action: 'ptt_up', buttonId: b.id }
+        }))
+      }, null, 2);
+    }
+
+    function copyCompanionProfile() {
+      copyTextFallback(buildCompanionProfileJson(), 'Copied Bitfocus Companion JSON profile');
+    }
+
+    function downloadCompanionProfile() {
+      const blob = new Blob([buildCompanionProfileJson()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quack-intercom-companion-profile.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded Bitfocus Companion JSON profile');
+    }
+
+    function downloadOnePcServerScript() {
+      const serverCode = [
+        '/**',
+        ' * Quack Intercom — 1-PC Studio Host Server (Zero npm install required!)',
+        ' * Serves index.html + Real-Time Multi-Device Sync + Live WebRTC Voice Signaling',
+        ' * + Stream Deck / Bitfocus Companion WebSocket Bridge on port 8765.',
+        ' *',
+        ' * HOW TO RUN ON YOUR 1 STUDIO PC:',
+        ' * 1. Put quack-server.js and index.html in the same folder.',
+        ' * 2. Run: node quack-server.js',
+        ' * 3. For phone access on 4G/5G or any ISP, run in a second terminal:',
+        ' *      cloudflared tunnel --url http://localhost:8765',
+        ' */',
+        "const http = require('http');",
+        "const fs = require('fs');",
+        "const path = require('path');",
+        "const crypto = require('crypto');",
+        'const PORT = process.env.PORT || 8765;',
+        'const clients = new Set();',
+        'let sharedStudioState = null;',
+        'function encodeWsText(str) {',
+        "  const payload = Buffer.from(str, 'utf8');",
+        '  const len = payload.length;',
+        '  let header;',
+        '  if (len < 126) header = Buffer.from([0x81, len]);',
+        '  else if (len < 65536) { header = Buffer.alloc(4); header[0] = 0x81; header[1] = 126; header.writeUInt16BE(len, 2); }',
+        '  else { header = Buffer.alloc(10); header[0] = 0x81; header[1] = 127; header.writeBigUInt64BE(BigInt(len), 2); }',
+        '  return Buffer.concat([header, payload]);',
+        '}',
+        'function sendJson(c, obj) { if (c && !c.socket.destroyed) try { c.socket.write(encodeWsText(JSON.stringify(obj))); } catch (e) {} }',
+        'function broadcast(obj, exclude = null) { const f = encodeWsText(JSON.stringify(obj)); for (const c of clients) if (c !== exclude && !c.socket.destroyed) try { c.socket.write(f); } catch (e) {} }',
+        'function broadcastPeerList() { const peers = []; for (const c of clients) if (c.userId) peers.push({ userId: c.userId, name: c.name || "Studio Device" }); broadcast({ type: "peer_list", peers }); }',
+        'const server = http.createServer((req, res) => {',
+        "  if (req.url === '/' || req.url.startsWith('/index.html')) {",
+        "    fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {",
+        "      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Place index.html in the same folder as quack-server.js'); return; }",
+        "      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(data);",
+        '    }); return;',
+        '  }',
+        "  res.writeHead(200, { 'Content-Type': 'application/json' });",
+        "  res.end(JSON.stringify({ app: 'Quack Intercom 1-PC Host', onlineClients: clients.size }));",
+        '});',
+        "server.on('upgrade', (req, socket) => {",
+        "  const key = req.headers['sec-websocket-key']; if (!key) return socket.destroy();",
+        "  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');",
+        "  socket.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ' + accept + '\\r\\n\\r\\n');",
+        '  const client = { socket, userId: null, name: null, buffer: Buffer.alloc(0) };',
+        '  clients.add(client);',
+        "  if (sharedStudioState) sendJson(client, { type: 'studio_state_sync', data: sharedStudioState });",
+        "  socket.on('data', (chunk) => {",
+        '    client.buffer = Buffer.concat([client.buffer, chunk]);',
+        '    while (client.buffer.length >= 2) {',
+        '      const b0 = client.buffer[0], b1 = client.buffer[1], opcode = b0 & 0x0f, masked = (b1 & 0x80) !== 0;',
+        '      let payloadLen = b1 & 0x7f, offset = 2;',
+        '      if (payloadLen === 126) { if (client.buffer.length < 4) return; payloadLen = client.buffer.readUInt16BE(2); offset = 4; }',
+        '      else if (payloadLen === 127) { if (client.buffer.length < 10) return; payloadLen = Number(client.buffer.readBigUInt64BE(2)); offset = 10; }',
+        '      const maskLen = masked ? 4 : 0;',
+        '      if (client.buffer.length < offset + maskLen + payloadLen) return;',
+        '      const mask = masked ? client.buffer.slice(offset, offset + 4) : null;',
+        '      const payload = Buffer.from(client.buffer.slice(offset + maskLen, offset + maskLen + payloadLen));',
+        '      client.buffer = client.buffer.slice(offset + maskLen + payloadLen);',
+        '      if (masked && mask) for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];',
+        '      if (opcode === 0x8) { socket.end(); return; }',
+        '      if (opcode === 0x9) { socket.write(Buffer.from([0x8a, 0x00])); continue; }',
+        '      if (opcode !== 0x1) continue;',
+        '      try {',
+        "        const msg = JSON.parse(payload.toString('utf8'));",
+        "        if (msg.type === 'register_peer') { client.userId = msg.userId; client.name = msg.name; broadcastPeerList(); }",
+        "        else if (msg.type === 'studio_state_sync' && msg.data) { sharedStudioState = msg.data; broadcast(msg, client); }",
+        "        else if (msg.type === 'rtc_signal' && msg.to) { for (const t of clients) if (t.userId === msg.to) sendJson(t, msg); }",
+        '        else broadcast(msg, client);',
+        '      } catch (e) {}',
+        '    }',
+        '  });',
+        '  const cleanup = () => { clients.delete(client); broadcastPeerList(); };',
+        "  socket.on('close', cleanup); socket.on('error', cleanup);",
+        '});',
+        "server.listen(PORT, '0.0.0.0', () => {",
+        "  console.log('Quack Intercom 1-PC Studio Host running at http://localhost:' + PORT);",
+        "  console.log('For remote phone access on 4G/5G run: cloudflared tunnel --url http://localhost:' + PORT);",
+        '});'
+      ].join('\n');
+
+      const blob = new Blob([serverCode], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quack-server.js';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded quack-server.js for your 1-PC Studio Host');
+    }
+
+    /* =========================================================================
+       STREAM DECK & KEYBOARD MOMENTARY PUSH-TO-TALK HOTKEYS
+       ========================================================================= */
+    window.addEventListener('keydown', (ev) => {
+      const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      const pressed = ev.key.toUpperCase();
+      if (state.bindingKeyForButtonId) {
+        ev.preventDefault();
+        const targetBtn = state.buttons.find((b) => b.id === state.bindingKeyForButtonId);
+        if (targetBtn) {
+          targetBtn.hotkey = pressed;
+          saveSharedStudioState();
+          showToast(`Bound "${pressed}" to ${targetBtn.label}`);
+        }
+        state.bindingKeyForButtonId = null;
+        renderButtons();
+        return;
+      }
+
+      if (ev.repeat) return;
+      if (pressed === 'M') {
+        toggleMicMute();
+        return;
+      }
+
+      const matchedBtn = state.buttons.find((b) => (b.hotkey || '').toUpperCase() === pressed);
+      if (matchedBtn) {
+        ev.preventDefault();
+        startTalk(matchedBtn.id);
+      }
+    });
+
+    window.addEventListener('keyup', (ev) => {
+      const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      const released = ev.key.toUpperCase();
+      const matchedBtn = state.buttons.find((b) => (b.hotkey || '').toUpperCase() === released);
+      if (matchedBtn) {
+        stopTalk(matchedBtn.id);
+      }
+    });
+
+    /* =========================================================================
+       APP BOOTSTRAP ON DOM READY
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', async () => {
+      applyLayoutMode();
+      syncAudioControlWidgets();
+      renderAll();
+      updateServerIpDisplays();
+      updateLiveSyncIndicators(false, 1, state.liveSync.userId);
+
+      await detectLocalIp(false);
+      await scanAudioDevices(false);
+
+      if (state.customServerUrl || (window.location.protocol === 'https:' && !window.location.host.includes('github.io') && !window.location.host.includes('googleusercontent.com')) || (window.location.port === state.serverPort)) {
+        toggleServerConnection();
+      }
+
+      // Prompt entering device for their Name so all devices update automatically
+      openJoinModal(false);
+    });
+  </script>
+
+  <!-- Real-Time Cloud Sync Engine Across All Devices Opening the Web -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, addDoc, onSnapshot, collection, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let firebaseConfig = null;
+    try {
+      firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    } catch (e) {
+      firebaseConfig = null;
+    }
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let presenceHeartbeatId = null;
+
+    function getSharedConfigRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'studio_sync', 'main_config');
+    }
+    function getLiveActivityRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'studio_sync', 'live_activity');
+    }
+    function getPresenceCollectionRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'studio_presence');
+    }
+    function getRtcSignalsCollectionRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'webrtc_signals');
+    }
+    function getMyPresenceRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'studio_presence', currentUser.uid);
+    }
+    function getMyDevicePrefsRef() {
+      return doc(db, 'artifacts', appId, 'users', currentUser.uid, 'preferences', 'device_prefs');
+    }
+
+    const cloudSyncApi = {
+      async pushSharedConfig(sharedData) {
+        if (!currentUser || !db) return;
+        try {
+          await setDoc(getSharedConfigRef(), {
+            ...sharedData,
+            senderId: currentUser.uid,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          console.error('Shared studio sync write error:', err);
+        }
+      },
+
+      async pushDevicePrefs(prefsData) {
+        if (!currentUser || !db) return;
+        try {
+          await setDoc(getMyDevicePrefsRef(), {
+            ...prefsData,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          console.error('Device prefs sync write error:', err);
+        }
+      },
+
+      async pushLiveTalk(talkPayload) {
+        if (!currentUser || !db) return;
+        try {
+          await setDoc(getLiveActivityRef(), {
+            talkers: {
+              [currentUser.uid]: {
+                ...talkPayload,
+                userId: currentUser.uid
+              }
+            },
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          console.error('Live talk tally sync error:', err);
+        }
+      },
+
+      async pushLiveAlert(alertObj) {
+        if (!currentUser || !db) return;
+        try {
+          await setDoc(getLiveActivityRef(), {
+            lastAlert: {
+              ...alertObj,
+              senderId: currentUser.uid
+            },
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) {
+          console.error('Live alert sync error:', err);
+        }
+      },
+
+      async sendRtcSignal(toUid, payload) {
+        if (!currentUser || !db || !toUid) return;
+        try {
+          await addDoc(getRtcSignalsCollectionRef(), {
+            from: currentUser.uid,
+            to: toUid,
+            payload: JSON.stringify(payload),
+            ts: Date.now()
+          });
+        } catch (err) {
+          console.error('WebRTC signal write error:', err);
+        }
+      },
+
+      async updatePresence() {
+        if (!currentUser || !db || !window.quackAppSyncHooks) return;
+        try {
+          const payload = window.quackAppSyncHooks.getPresencePayload();
+          await setDoc(getMyPresenceRef(), {
+            uid: currentUser.uid,
+            ...payload,
+            lastSeen: Date.now()
+          }, { merge: true });
+        } catch (err) {}
+      }
+    };
+
+    window.quackCloudSync = cloudSyncApi;
+
+    async function initCloudLiveSync() {
+      if (!firebaseConfig) {
+        window.quackAppSyncHooks?.updateLiveSyncIndicators(false, 1);
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+        window.quackAppSyncHooks?.updateLiveSyncIndicators(true, 1, currentUser.uid);
+
+        let initializedConfig = false;
+        onSnapshot(
+          getSharedConfigRef(),
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              const fromOtherDevice = data.senderId && data.senderId !== currentUser.uid;
+              window.quackAppSyncHooks?.applySharedStudioConfig(data, initializedConfig && fromOtherDevice);
+            } else if (!initializedConfig && window.quackAppSyncHooks) {
+              cloudSyncApi.pushSharedConfig(window.quackAppSyncHooks.getSharedStudioPayload());
+            }
+            initializedConfig = true;
+          },
+          (err) => console.error('Shared config listener error:', err)
+        );
+
+        onSnapshot(
+          getLiveActivityRef(),
+          (snap) => {
+            if (snap.exists()) {
+              window.quackAppSyncHooks?.applyRemoteLiveActivity(snap.data());
+            }
+          },
+          (err) => console.error('Live activity listener error:', err)
+        );
+
+        onSnapshot(
+          getPresenceCollectionRef(),
+          (snap) => {
+            const now = Date.now();
+            const activeDevices = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d && (now - (d.lastSeen || 0) < 90000)) {
+                activeDevices.push(d);
+              }
+            });
+            window.quackAppSyncHooks?.updateLiveSyncIndicators(true, Math.max(1, activeDevices.length), currentUser.uid);
+            window.quackAppSyncHooks?.syncRtcPeers(activeDevices.map((d) => d.uid).filter(Boolean));
+          },
+          (err) => console.error('Presence listener error:', err)
+        );
+
+        const handledSignals = new Set();
+        onSnapshot(
+          getRtcSignalsCollectionRef(),
+          (snap) => {
+            const now = Date.now();
+            snap.forEach((docSnap) => {
+              const sig = docSnap.data();
+              if (!sig || handledSignals.has(docSnap.id)) return;
+              if (sig.to === currentUser.uid && (now - (sig.ts || 0) < 60000)) {
+                handledSignals.add(docSnap.id);
+                try {
+                  const parsed = typeof sig.payload === 'string' ? JSON.parse(sig.payload) : sig.payload;
+                  window.quackAppSyncHooks?.handleRtcSignal(sig.from, parsed);
+                } catch (e) {}
+                deleteDoc(docSnap.ref).catch(() => {});
+              } else if (now - (sig.ts || 0) > 120000) {
+                deleteDoc(docSnap.ref).catch(() => {});
+              }
+            });
+          },
+          (err) => console.error('WebRTC signal listener error:', err)
+        );
+
+        onSnapshot(
+          getMyDevicePrefsRef(),
+          (snap) => {
+            if (snap.exists()) {
+              window.quackAppSyncHooks?.applyDevicePrefs(snap.data());
+            }
+          },
+          (err) => console.error('Device prefs listener error:', err)
+        );
+
+        await cloudSyncApi.updatePresence();
+        presenceHeartbeatId = setInterval(() => {
+          cloudSyncApi.updatePresence();
+        }, 25000);
+
+        window.addEventListener('beforeunload', () => {
+          if (presenceHeartbeatId) clearInterval(presenceHeartbeatId);
+          if (currentUser && db) {
+            deleteDoc(getMyPresenceRef()).catch(() => {});
+          }
+        });
+      } catch (err) {
+        console.error('Live sync initialization failed:', err);
+        window.quackAppSyncHooks?.updateLiveSyncIndicators(false, 1);
+      }
+    }
+
+    initCloudLiveSync();
+  </script>
+</body>
+</html>
