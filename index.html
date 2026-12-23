@@ -376,6 +376,19 @@
             <div id="detectedWsPreview" class="font-mono text-[10px] text-purple-700 mt-1 truncate">ws://127.0.0.1:8765/quack-studio</div>
           </div>
 
+          <!-- Bound Server PC Status Banner -->
+          <div id="boundServerPcBanner" class="bg-purple-50/90 border border-purple-200 rounded-xl p-2.5 mb-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[9px] font-black uppercase tracking-wider text-purple-700 flex items-center gap-1">
+                <i class="fa-solid fa-desktop text-purple-600"></i>
+                <span>Bound Server PC</span>
+              </div>
+              <div id="boundServerPcName" class="text-xs font-black text-purple-950 truncate">Not Bound Yet</div>
+              <div id="boundServerPcMeta" class="font-mono text-[10px] text-purple-700 truncate">Unlock Admin Mode to bind a PC</div>
+            </div>
+            <span id="boundServerPcBadge" class="hidden font-mono text-[9px] font-black px-2 py-0.5 rounded-md bg-emerald-600 text-white shrink-0">THIS PC</span>
+          </div>
+
           <!-- Logged-in Studio User Selector -->
           <div class="flex items-center justify-between mb-1">
             <label for="operatorSelect" class="block text-[10px] font-extrabold text-purple-900 uppercase tracking-wider">Logged-In Studio User</label>
@@ -465,6 +478,23 @@
             </button>
           </div>
 
+          <!-- Quick Speaker Verification, Self-Monitor & RX Routing Mode -->
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="sidebarSelfMonBtn" onclick="toggleSelfMonitor(!state.audio.selfMonitor)" class="px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-200 text-[11px] font-extrabold transition flex items-center justify-center gap-1.5" title="Hear your own mic locally to test audio">
+              <i class="fa-solid fa-headphones"></i>
+              <span>Hear Mic: OFF</span>
+            </button>
+            <button type="button" id="rxMonitorModeBtn" onclick="toggleMonitorAllRx()" class="px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-200 text-[11px] font-extrabold transition flex items-center justify-center gap-1.5" title="Switch between Direct P2P routing and Hear All Studio Audio">
+              <i class="fa-solid fa-tower-broadcast"></i>
+              <span>RX: Hear All</span>
+            </button>
+          </div>
+
+          <button type="button" id="unlockSpeakersBtn" onclick="unlockAndTestSpeakers()" class="w-full py-2 px-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 text-[11px] font-black transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-volume-high"></i>
+            <span>Tap to Enable &amp; Test Speakers</span>
+          </button>
+
           <!-- Active Input / Multi-Output Summary -->
           <div id="sidebarAudioSummary" class="text-[10px] font-semibold text-purple-800 bg-purple-50/80 border border-purple-100 rounded-xl px-2.5 py-2 leading-relaxed">
             In: Default Mic • Out: 1 Output (Default)
@@ -495,12 +525,18 @@
             </span>
           </div>
           <p class="text-[11px] text-purple-800 leading-relaxed mb-3">
-            Unlock to assign Page Managers or roles, edit buttons, rename the Director, and configure multi-person groups.
+            Unlock to bind a Server PC, assign Page Managers or roles, edit buttons, rename the Director, and configure multi-person groups.
           </p>
-          <button type="button" id="adminToggleBtn" onclick="openAdminModal()" class="w-full py-2.5 px-3 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black shadow-sm transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-lock"></i>
-            <span>Admin Design Mode</span>
-          </button>
+          <div class="space-y-2">
+            <button type="button" id="adminToggleBtn" onclick="openAdminModal()" class="w-full py-2.5 px-3 rounded-xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-lock"></i>
+              <span>Admin Design Mode</span>
+            </button>
+            <button type="button" id="bindServerPcBtn" onclick="openBindServerPcModal()" class="hidden w-full py-2.5 px-3 rounded-xl bg-yellow-300 hover:bg-yellow-400 text-purple-950 border-2 border-purple-900 text-xs font-black shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-computer"></i>
+              <span id="bindServerPcBtnLabel">Bind PC as Server PC</span>
+            </button>
+          </div>
         </section>
 
       </aside>
@@ -1001,10 +1037,93 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     </div>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- MODAL 6: BIND SERVER PC (ADMIN MODE)                      -->
+  <!-- ========================================================= -->
+  <div id="bindServerPcModal" class="hidden fixed inset-0 bg-purple-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-purple-300 max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-black text-purple-950 flex items-center gap-2">
+            <i class="fa-solid fa-computer text-purple-700"></i>
+            Bind Studio Server PC
+          </h3>
+          <p class="text-[11px] font-semibold text-purple-700">Designate one Windows/Mac PC as your studio host. Every connected phone &amp; PC automatically routes to it.</p>
+        </div>
+        <button type="button" onclick="closeBindServerPcModal()" class="text-purple-700 hover:text-purple-950 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Current Bound Server PC Status -->
+      <div id="bindModalCurrentBox" class="bg-purple-50 border border-purple-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black uppercase text-purple-700">Currently Bound Server PC</div>
+          <div id="bindModalCurrentName" class="text-sm font-black text-purple-950 truncate">None Bound</div>
+          <div id="bindModalCurrentEndpoint" class="font-mono text-[11px] text-purple-700 truncate">No host PC bound yet</div>
+        </div>
+        <button type="button" id="unbindServerPcBtn" onclick="unbindServerPc()" class="hidden px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-black shrink-0">
+          Unbind
+        </button>
+      </div>
+
+      <!-- Bind This PC Form -->
+      <div class="bg-yellow-50/90 border border-yellow-300 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black uppercase text-purple-950 flex items-center gap-1.5">
+            <i class="fa-solid fa-thumbtack text-purple-700"></i>
+            Set This PC as Studio Server PC
+          </span>
+          <button type="button" onclick="rescanIpInBindModal()" class="text-[11px] font-black text-purple-900 underline hover:text-purple-700 flex items-center gap-1">
+            <i class="fa-solid fa-rotate"></i> Auto-Detect IP
+          </button>
+        </div>
+
+        <div>
+          <label for="bindPcNameInput" class="block text-[10px] font-black uppercase text-purple-900 mb-1">Server PC Name / Label</label>
+          <input id="bindPcNameInput" type="text" placeholder="e.g. Control Room PC, Haqu Main PC" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label for="bindPcIpInput" class="block text-[10px] font-black uppercase text-purple-900 mb-1">Server PC Local IP</label>
+            <input id="bindPcIpInput" type="text" placeholder="192.168.1.100" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-xs font-bold text-purple-950" />
+          </div>
+          <div>
+            <label for="bindPcPortInput" class="block text-[10px] font-black uppercase text-purple-900 mb-1">Port</label>
+            <input id="bindPcPortInput" type="text" value="8765" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-xs font-bold text-purple-950" />
+          </div>
+        </div>
+
+        <div>
+          <label for="bindPcTunnelInput" class="block text-[10px] font-black uppercase text-purple-900 mb-1">Optional Remote 4G/5G Tunnel URL (Cloudflare)</label>
+          <input id="bindPcTunnelInput" type="text" placeholder="https://your-studio.trycloudflare.com (optional)" class="w-full rounded-xl border border-purple-300 bg-white px-3 py-2 font-mono text-[11px] font-bold text-purple-950" />
+        </div>
+
+        <button type="button" onclick="bindCurrentPcAsServer()" class="w-full py-3 px-4 rounded-2xl bg-purple-950 hover:bg-purple-900 text-yellow-200 text-xs font-black shadow-md transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-link"></i>
+          <span>Bind This PC as Server PC &amp; Sync All Devices</span>
+        </button>
+      </div>
+
+      <!-- Optional: Pick From Other Live Online Devices -->
+      <div class="space-y-2">
+        <div class="text-[11px] font-black uppercase text-purple-900">Or Bind Another Connected Device / PC</div>
+        <div id="bindOnlineDevicesList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-100">
+        <button type="button" onclick="downloadOnePcServerScript()" class="px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 text-[11px] font-black flex items-center gap-1.5">
+          <i class="fa-solid fa-download"></i>
+          <span>Download quack-server.js</span>
+        </button>
+        <button type="button" onclick="closeBindServerPcModal()" class="px-4 py-2 rounded-xl bg-purple-950 text-yellow-200 text-xs font-black">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-4 right-4 flex flex-col gap-2 pointer-events-none"></div>
-  <!-- Mounted DOM Container for Simultaneous Multi-Output Audio Sinks & Remote Live Streams -->
-  <div id="hiddenAudioSinks" class="hidden" aria-hidden="true"></div>
+  <!-- Mounted DOM Container for Simultaneous Multi-Output Audio Sinks & Remote Live Streams (non-display:none so browsers keep sinks active) -->
+  <div id="hiddenAudioSinks" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden;" aria-hidden="true"></div>
 
   <!-- ========================================================= -->
   <!-- MAIN INTERCOM, AUDIO ENGINE & WEBRTC SCRIPT               -->
@@ -1019,12 +1138,14 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       localIp: '127.0.0.1',
       serverPort: '8765',
       customServerUrl: '',
+      serverHost: null,             // { pcName, deviceUid, localIp, port, remoteUrl, boundBy, boundAt }
       hasJoinedThisDevice: false,
       wsConnected: false,
       wsSocket: null,
       activeOperatorId: 'director',
       awarenessMode: true,
       micMuted: false,
+      monitorAllRx: true,
       lastCallerName: 'Person 1 (Aiman)',
       editingButtonId: null,
       bindingKeyForButtonId: null,
@@ -1035,6 +1156,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         connected: false,
         userId: 'dev-' + Math.random().toString(36).slice(2, 10),
         onlineCount: 1,
+        onlineDevices: [],
         remoteTalkers: {},
         lastAlertId: null,
         applyingRemote: false
@@ -1092,7 +1214,11 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       txStreamDest: null,
       selfMonitorGainNode: null,
       masterBusNode: null,
+      defaultOutGainNode: null,
       multiOutDestNode: null,
+      wsPcmProcessor: null,
+      wsPcmZeroGain: null,
+      wsRxSenders: new Map(),        // fromUid -> { gainNode, nextTime, clearTimer }
       outputSinkElements: new Map(), // deviceId -> { el: HTMLAudioElement, status: string }
       remotePeerAudio: new Map(),    // peerUid -> { el, sourceNode, gainNode, stream }
       vuRafId: null,
@@ -1170,19 +1296,84 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         audioEngine.ctx = new AudioCtx({ latencyHint: 'interactive', sampleRate: 48000 });
         audioEngine.masterBusNode = audioEngine.ctx.createGain();
         audioEngine.masterBusNode.gain.value = state.audio.masterVolume / 100;
+
+        // Direct native Web Audio output for Default speaker/headset (0ms, works on PC, Mac, iOS, Android)
+        audioEngine.defaultOutGainNode = audioEngine.ctx.createGain();
+        audioEngine.defaultOutGainNode.gain.value = 1.0;
+        audioEngine.masterBusNode.connect(audioEngine.defaultOutGainNode);
+        audioEngine.defaultOutGainNode.connect(audioEngine.ctx.destination);
+
+        // Secondary stream bus for simultaneous additional speakers routed via setSinkId
         audioEngine.multiOutDestNode = audioEngine.ctx.createMediaStreamDestination();
         audioEngine.masterBusNode.connect(audioEngine.multiOutDestNode);
+
+        // Persistent TX stream destination so WebRTC peers always bind cleanly to the live mic chain
+        audioEngine.txStreamDest = audioEngine.ctx.createMediaStreamDestination();
       }
       if (audioEngine.ctx.state === 'suspended') {
         audioEngine.ctx.resume().catch(() => {});
       }
+      updateSpeakerUnlockBadge();
       return audioEngine.ctx;
     }
+
+    function updateSpeakerUnlockBadge() {
+      const btn = document.getElementById('unlockSpeakersBtn');
+      if (!btn) return;
+      const running = audioEngine.ctx && audioEngine.ctx.state === 'running';
+      if (running) {
+        btn.className = 'w-full py-1.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 text-[11px] font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-volume-high text-emerald-600"></i><span>Speakers Active • Test Sound</span>';
+      } else {
+        btn.className = 'w-full py-2 px-3 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 text-[11px] font-black transition flex items-center justify-center gap-1.5 animate-pulse';
+        btn.innerHTML = '<i class="fa-solid fa-volume-high"></i><span>Tap to Enable &amp; Test Speakers</span>';
+      }
+    }
+
+    async function unlockAudioPlayback() {
+      const ctx = ensureAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (e) {}
+      }
+      await resumeAllOutputSinks();
+      for (const peer of audioEngine.remotePeerAudio.values()) {
+        try { await peer.el.play(); } catch (e) {}
+      }
+      updateSpeakerUnlockBadge();
+    }
+
+    async function unlockAndTestSpeakers() {
+      await unlockAudioPlayback();
+      await rebuildMultiOutputSinks();
+      playStudioChime(660, 0.14);
+      setTimeout(() => playStudioChime(880, 0.16), 140);
+      setTimeout(() => playStudioChime(1100, 0.18), 280);
+      showToast(`Speakers active! Played test chime on ${state.audio.outputDeviceIds.length} output(s)`);
+    }
+
+    // Auto-unlock speakers on the very first tap, click, or keypress anywhere on the page
+    ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
+      window.addEventListener(evt, () => {
+        if (!audioEngine.ctx || audioEngine.ctx.state !== 'running') {
+          unlockAudioPlayback();
+        } else {
+          resumeAllOutputSinks();
+        }
+      }, { passive: true });
+    });
 
     function stopExistingMicChain() {
       if (audioEngine.modOscNode) {
         try { audioEngine.modOscNode.stop(); audioEngine.modOscNode.disconnect(); } catch (e) {}
         audioEngine.modOscNode = null;
+      }
+      if (audioEngine.wsPcmProcessor) {
+        try { audioEngine.wsPcmProcessor.onaudioprocess = null; audioEngine.wsPcmProcessor.disconnect(); } catch (e) {}
+        audioEngine.wsPcmProcessor = null;
+      }
+      if (audioEngine.wsPcmZeroGain) {
+        try { audioEngine.wsPcmZeroGain.disconnect(); } catch (e) {}
+        audioEngine.wsPcmZeroGain = null;
       }
       ['sourceNode', 'highPassNode', 'clarityEqNode', 'modFilterNode', 'modGainNode', 'micGainNode', 'delayNode', 'limiterNode', 'analyserNode', 'txGateNode', 'selfMonitorGainNode'].forEach((key) => {
         if (audioEngine[key]) {
@@ -1194,6 +1385,92 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         audioEngine.stream.getTracks().forEach((t) => t.stop());
         audioEngine.stream = null;
       }
+    }
+
+    function encodeFloat32To24kInt16Base64(inputFloat32, sourceRate) {
+      const targetRate = 24000;
+      const ratio = sourceRate / targetRate;
+      const outLen = Math.max(1, Math.floor(inputFloat32.length / ratio));
+      const int16 = new Int16Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const srcIdx = Math.min(inputFloat32.length - 1, Math.floor(i * ratio));
+        const s = Math.max(-1, Math.min(1, inputFloat32[srcIdx]));
+        int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+      const bytes = new Uint8Array(int16.buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    function playIncomingWsPcm(msg) {
+      if (!msg || !msg.pcm || msg.fromUid === state.liveSync.userId) return;
+
+      // Avoid double-audio if direct WebRTC is already connected and carrying this peer's voice
+      const rtcPeer = rtcManager.peers.get(msg.fromUid);
+      if (rtcPeer && (rtcPeer.pc.connectionState === 'connected' || rtcPeer.pc.iceConnectionState === 'connected' || rtcPeer.pc.iceConnectionState === 'completed') && audioEngine.remotePeerAudio.has(msg.fromUid)) {
+        return;
+      }
+
+      if (!isIncomingRoutingAudibleToMe(msg.routing, msg.from)) return;
+
+      const ctx = ensureAudioContext();
+      if (!ctx || !audioEngine.masterBusNode) return;
+
+      try {
+        const binary = atob(msg.pcm);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const int16 = new Int16Array(bytes.buffer);
+        const sampleRate = msg.sampleRate || 24000;
+        const audioBuf = ctx.createBuffer(1, int16.length, sampleRate);
+        const ch = audioBuf.getChannelData(0);
+        for (let i = 0; i < int16.length; i++) {
+          ch[i] = int16[i] / 32768;
+        }
+
+        let senderEntry = audioEngine.wsRxSenders.get(msg.fromUid);
+        if (!senderEntry) {
+          const gainNode = ctx.createGain();
+          gainNode.gain.value = getReceiveGainForSender(msg.from, Boolean(msg.routing?.talkAll));
+          gainNode.connect(audioEngine.masterBusNode);
+          senderEntry = { gainNode, nextTime: 0, clearTimer: null };
+          audioEngine.wsRxSenders.set(msg.fromUid, senderEntry);
+        } else {
+          senderEntry.gainNode.gain.setTargetAtTime(getReceiveGainForSender(msg.from, Boolean(msg.routing?.talkAll)), ctx.currentTime, 0.015);
+        }
+
+        const now = ctx.currentTime;
+        const restarting = senderEntry.nextTime < now + 0.012 || senderEntry.nextTime > now + 0.28;
+        if (restarting) {
+          // 4ms fade-in prevents click/pop when starting a burst
+          const fadeSamples = Math.min(96, ch.length);
+          for (let i = 0; i < fadeSamples; i++) ch[i] *= (i / fadeSamples);
+          senderEntry.nextTime = now + 0.045;
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(senderEntry.gainNode);
+        src.start(senderEntry.nextTime);
+        senderEntry.nextTime += audioBuf.duration;
+
+        // Keep RX LIVE tally illuminated while 1-PC audio frames arrive
+        if (senderEntry.clearTimer) clearTimeout(senderEntry.clearTimer);
+        state.liveSync.remoteTalkers[msg.fromUid] = {
+          userId: msg.fromUid,
+          from: msg.from || 'Studio Device',
+          talkAll: Boolean(msg.routing?.talkAll),
+          targetRosterIds: msg.routing?.targetRosterIds || [],
+          targetNames: msg.routing?.targetNames || [],
+          buttonIds: [],
+          ts: Date.now()
+        };
+        senderEntry.clearTimer = setTimeout(() => {
+          delete state.liveSync.remoteTalkers[msg.fromUid];
+          renderButtons();
+        }, 450);
+      } catch (e) {}
     }
 
     async function startLiveAudioEngine() {
@@ -1265,12 +1542,36 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         audioEngine.txGateNode = ctx.createGain();
         audioEngine.txGateNode.gain.value = isCurrentlyTransmitting() ? 1.0 : 0.0;
         if (!audioEngine.txStreamDest) {
-          audioEngine.txStreamDest = ctx.createMediaStreamDestination();
+          audioEngine.txStreamDest = audioEngine.ctx.createMediaStreamDestination();
         }
 
         // 9. Self-Monitor Routing to Multi-Output Master Bus
         audioEngine.selfMonitorGainNode = ctx.createGain();
         audioEngine.selfMonitorGainNode.gain.value = state.audio.selfMonitor ? 0.9 : 0;
+
+        // 10. Live 1-PC WebSocket PCM Voice Relay (automatic fallback when 4G/5G CGNAT blocks STUN WebRTC)
+        if (typeof ctx.createScriptProcessor === 'function') {
+          audioEngine.wsPcmProcessor = ctx.createScriptProcessor(2048, 1, 1);
+          audioEngine.wsPcmZeroGain = ctx.createGain();
+          audioEngine.wsPcmZeroGain.gain.value = 0;
+          audioEngine.wsPcmProcessor.onaudioprocess = (ev) => {
+            if (!isCurrentlyTransmitting() || !state.wsConnected || !state.wsSocket || state.wsSocket.readyState !== WebSocket.OPEN) return;
+            if (!rtcManager.needsWsVoiceRelay()) return;
+            const inputData = ev.inputBuffer.getChannelData(0);
+            const pcmB64 = encodeFloat32To24kInt16Base64(inputData, ctx.sampleRate);
+            sendWsPacket({
+              type: 'ws_voice_pcm',
+              from: getActiveOperatorName(),
+              fromUid: state.liveSync.userId,
+              sampleRate: 24000,
+              routing: getCurrentTalkTargets(),
+              pcm: pcmB64
+            });
+          };
+          audioEngine.txGateNode.connect(audioEngine.wsPcmProcessor);
+          audioEngine.wsPcmProcessor.connect(audioEngine.wsPcmZeroGain);
+          audioEngine.wsPcmZeroGain.connect(ctx.destination);
+        }
 
         audioEngine.sourceNode.connect(audioEngine.highPassNode);
         audioEngine.highPassNode.connect(audioEngine.clarityEqNode);
@@ -1294,7 +1595,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         }
 
         await rebuildMultiOutputSinks();
-        await resumeAllOutputSinks();
+        await unlockAudioPlayback();
         rtcManager.attachLocalTrackToAllPeers();
         startVuMeterLoop();
         await scanAudioDevices(false);
@@ -1306,7 +1607,8 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     }
 
     function applyVoiceModDsp() {
-      if (!audioEngine.ctx || !audioEngine.modFilterNode) return;
+      if (!audioEngine.modFilterNode || !audioEngine.ctx) return;
+
       if (audioEngine.modOscNode) {
         try { audioEngine.modOscNode.stop(); audioEngine.modOscNode.disconnect(); } catch (e) {}
         audioEngine.modOscNode = null;
@@ -1380,7 +1682,9 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       tick();
     }
 
-    /* Simultaneous Multi-Output Audio Routing via Dedicated Mounted <audio> Sinks */
+    /* Simultaneous Multi-Output Audio Routing:
+       - Default output routes directly via ctx.destination (zero-latency, works on every PC/Mobile browser).
+       - Additional specific PC outputs route simultaneously via dedicated setSinkId <audio> elements. */
     async function rebuildMultiOutputSinks() {
       const ctx = ensureAudioContext();
       if (!ctx || !audioEngine.multiOutDestNode) return;
@@ -1388,18 +1692,35 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       if (!container) return;
 
       const selectedIds = state.audio.outputDeviceIds.length ? state.audio.outputDeviceIds : ['default'];
+      const supportsSinkId = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
 
-      // Remove unselected sinks
+      // Configure native Default destination gain (avoids autoplay silence & double-echo)
+      if (audioEngine.defaultOutGainNode) {
+        if (!supportsSinkId) {
+          const primaryVol = state.audio.outputVolumes[selectedIds[0]] ?? 100;
+          audioEngine.defaultOutGainNode.gain.setTargetAtTime(primaryVol / 100, ctx.currentTime, 0.015);
+        } else if (selectedIds.includes('default')) {
+          const defVol = state.audio.outputVolumes['default'] ?? 100;
+          audioEngine.defaultOutGainNode.gain.setTargetAtTime(defVol / 100, ctx.currentTime, 0.015);
+        } else {
+          audioEngine.defaultOutGainNode.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
+        }
+      }
+
+      // Secondary specific PC speakers routed via setSinkId
+      const secondarySinkIds = supportsSinkId ? selectedIds.filter((id) => id && id !== 'default') : [];
+
+      // Remove unselected secondary sinks
       Array.from(audioEngine.outputSinkElements.keys()).forEach((id) => {
-        if (!selectedIds.includes(id)) {
+        if (!secondarySinkIds.includes(id)) {
           const entry = audioEngine.outputSinkElements.get(id);
           try { entry.el.pause(); entry.el.srcObject = null; entry.el.remove(); } catch (e) {}
           audioEngine.outputSinkElements.delete(id);
         }
       });
 
-      // Create or update every selected output sink simultaneously
-      for (const devId of selectedIds) {
+      // Create or update every selected secondary output sink simultaneously
+      for (const devId of secondarySinkIds) {
         let entry = audioEngine.outputSinkElements.get(devId);
         if (!entry) {
           const el = document.createElement('audio');
@@ -1413,12 +1734,10 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         const devVol = state.audio.outputVolumes[devId] ?? 100;
         entry.el.volume = Math.max(0, Math.min(1, devVol / 100));
 
-        if (typeof entry.el.setSinkId === 'function' && devId && devId !== 'default') {
-          try {
-            await entry.el.setSinkId(devId);
-          } catch (e) {
-            console.warn('setSinkId warning for', devId, e);
-          }
+        try {
+          await entry.el.setSinkId(devId);
+        } catch (e) {
+          console.warn('setSinkId warning for', devId, e);
         }
         try {
           await entry.el.play();
@@ -1430,10 +1749,14 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
       renderAudioHardwareUI();
       updateSidebarAudioSummary();
+      updateSpeakerUnlockBadge();
     }
 
     async function resumeAllOutputSinks() {
-      ensureAudioContext();
+      const ctx = ensureAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (e) {}
+      }
       for (const entry of audioEngine.outputSinkElements.values()) {
         try {
           await entry.el.play();
@@ -1441,6 +1764,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         } catch (e) {}
       }
       renderAudioHardwareUI();
+      updateSpeakerUnlockBadge();
     }
 
     async function scanAudioDevices(requestPermission = false) {
@@ -1512,11 +1836,14 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
       const outWrap = document.getElementById('multiOutputList');
       if (outWrap) {
+        const supportsSinkId = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
+        const ctxRunning = audioEngine.ctx && audioEngine.ctx.state === 'running';
         outWrap.innerHTML = state.audio.availableOutputs.map((d) => {
           const checked = state.audio.outputDeviceIds.includes(d.deviceId);
           const vol = state.audio.outputVolumes[d.deviceId] ?? 100;
           const sinkInfo = audioEngine.outputSinkElements.get(d.deviceId);
-          const status = checked ? (sinkInfo?.status || 'READY') : 'OFF';
+          const usesNative = d.deviceId === 'default' || !supportsSinkId;
+          const status = checked ? (usesNative ? (ctxRunning ? 'LIVE' : 'READY') : (sinkInfo?.status || 'READY')) : 'OFF';
           return `
             <div class="p-2.5 rounded-xl border ${checked ? 'bg-yellow-50/90 border-yellow-400' : 'bg-white border-purple-200'} space-y-1.5">
               <div class="flex items-center justify-between gap-2">
@@ -1585,6 +1912,9 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     function setOutputDeviceVolume(deviceId, val) {
       const v = Number(val);
       state.audio.outputVolumes[deviceId] = v;
+      if (deviceId === 'default' && audioEngine.defaultOutGainNode && audioEngine.ctx) {
+        audioEngine.defaultOutGainNode.gain.setTargetAtTime(v / 100, audioEngine.ctx.currentTime, 0.015);
+      }
       const entry = audioEngine.outputSinkElements.get(deviceId);
       if (entry) entry.el.volume = Math.max(0, Math.min(1, v / 100));
       renderAudioHardwareUI();
@@ -1594,33 +1924,42 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     async function testSingleOutput(deviceId) {
       const ctx = ensureAudioContext();
       if (!ctx) return;
-      const tempDest = ctx.createMediaStreamDestination();
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (e) {}
+      }
+      const supportsSinkId = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.value = 784;
       g.gain.setValueAtTime(0.001, ctx.currentTime);
-      g.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      g.gain.linearRampToValueAtTime(0.28, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
       osc.connect(g);
-      g.connect(tempDest);
 
-      const el = document.createElement('audio');
-      el.srcObject = tempDest.stream;
-      el.autoplay = true;
-      if (typeof el.setSinkId === 'function' && deviceId && deviceId !== 'default') {
+      if (!supportsSinkId || !deviceId || deviceId === 'default') {
+        g.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.32);
+      } else {
+        const tempDest = ctx.createMediaStreamDestination();
+        g.connect(tempDest);
+        const el = document.createElement('audio');
+        el.srcObject = tempDest.stream;
+        el.autoplay = true;
+        document.getElementById('hiddenAudioSinks')?.appendChild(el);
         try { await el.setSinkId(deviceId); } catch (e) {}
+        osc.start();
+        osc.stop(ctx.currentTime + 0.32);
+        el.play().catch(() => {});
+        setTimeout(() => { try { el.pause(); el.srcObject = null; el.remove(); } catch (e) {} }, 450);
       }
-      osc.start();
-      osc.stop(ctx.currentTime + 0.3);
-      el.play().catch(() => {});
-      setTimeout(() => { try { el.pause(); el.srcObject = null; } catch (e) {} }, 400);
       showToast('Sent test tone to selected speaker');
     }
 
     async function testAllSelectedOutputs() {
+      await unlockAudioPlayback();
       await rebuildMultiOutputSinks();
-      await resumeAllOutputSinks();
       playStudioChime(880, 0.14);
       setTimeout(() => playStudioChime(1174, 0.16), 130);
       showToast(`Testing all ${state.audio.outputDeviceIds.length} selected outputs simultaneously`);
@@ -1629,8 +1968,8 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     function playStudioChime(freq = 720, duration = 0.08) {
       const ctx = ensureAudioContext();
       if (!ctx || !audioEngine.masterBusNode) return;
-      if (audioEngine.outputSinkElements.size === 0) {
-        rebuildMultiOutputSinks();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
       }
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -1638,7 +1977,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.2, now + 0.01);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       osc.connect(g);
       g.connect(audioEngine.masterBusNode);
@@ -1698,10 +2037,49 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
     function toggleSelfMonitor(checked) {
       state.audio.selfMonitor = Boolean(checked);
+      if (state.audio.selfMonitor && !audioEngine.active) {
+        startLiveAudioEngine();
+      }
       if (audioEngine.selfMonitorGainNode && audioEngine.ctx) {
         audioEngine.selfMonitorGainNode.gain.setTargetAtTime(state.audio.selfMonitor ? 0.9 : 0, audioEngine.ctx.currentTime, 0.015);
       }
+      const smCheck = document.getElementById('selfMonitorCheck');
+      if (smCheck) smCheck.checked = state.audio.selfMonitor;
+      updateSidebarSelfMonitorUI();
       saveDevicePrefs();
+      showToast(state.audio.selfMonitor ? 'Self-Monitor ON — Speak to hear your mic' : 'Self-Monitor OFF');
+    }
+
+    function updateSidebarSelfMonitorUI() {
+      const btn = document.getElementById('sidebarSelfMonBtn');
+      if (!btn) return;
+      if (state.audio.selfMonitor) {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-yellow-300 hover:bg-yellow-400 text-purple-950 border border-yellow-500 text-[11px] font-black transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-headphones"></i><span>Hear Mic: ON</span>';
+      } else {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-200 text-[11px] font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-headphones"></i><span>Hear Mic: OFF</span>';
+      }
+    }
+
+    function toggleMonitorAllRx() {
+      state.monitorAllRx = !state.monitorAllRx;
+      updateRxMonitorModeUI();
+      updateRemotePeerReceiveGains();
+      saveDevicePrefs();
+      showToast(state.monitorAllRx ? 'RX Mode: Hear All Studio Channels' : 'RX Mode: Direct P2P & Partyline Only');
+    }
+
+    function updateRxMonitorModeUI() {
+      const btn = document.getElementById('rxMonitorModeBtn');
+      if (!btn) return;
+      if (state.monitorAllRx) {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[11px] font-black transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-tower-broadcast"></i><span>RX: Hear All</span>';
+      } else {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-200 text-[11px] font-extrabold transition flex items-center justify-center gap-1.5';
+        btn.innerHTML = '<i class="fa-solid fa-bullseye"></i><span>RX: Direct P2P</span>';
+      }
     }
 
     function syncAudioControlWidgets() {
@@ -1732,6 +2110,8 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       if (ag) ag.checked = state.audio.autoGainControl;
       if (sm) sm.checked = state.audio.selfMonitor;
 
+      updateSidebarSelfMonitorUI();
+      updateRxMonitorModeUI();
       updateSidebarAudioSummary();
       updateAwarenessButtonUI();
     }
@@ -1770,7 +2150,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       const el = document.createElement('audio');
       el.autoplay = true;
       el.playsInline = true;
-      el.muted = true;
+      el.muted = true; // Keeps Chrome WebRTC decode pipeline alive while Web Audio handles gain & multi-out
       el.srcObject = remoteStream;
       document.getElementById('hiddenAudioSinks')?.appendChild(el);
       el.play().catch(() => {});
@@ -1778,7 +2158,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       try {
         const sourceNode = ctx.createMediaStreamSource(remoteStream);
         const gainNode = ctx.createGain();
-        gainNode.gain.value = 0.0;
+        gainNode.gain.value = state.monitorAllRx ? 0.95 : 0.0;
         sourceNode.connect(gainNode);
         gainNode.connect(audioEngine.masterBusNode);
         audioEngine.remotePeerAudio.set(peerUid, { el, sourceNode, gainNode, stream: remoteStream });
@@ -1798,38 +2178,55 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       audioEngine.remotePeerAudio.delete(peerUid);
     }
 
+    function isIncomingRoutingAudibleToMe(routing, senderName = '') {
+      if (state.monitorAllRx) return true;
+      if (!routing) return true;
+      if (routing.talkAll) return true;
+
+      const myOp = getActiveOperator();
+      const myId = myOp?.id || state.activeOperatorId;
+      const myNameLower = (myOp?.name || '').trim().toLowerCase();
+
+      if (Array.isArray(routing.targetRosterIds) && routing.targetRosterIds.includes(myId)) return true;
+      if (Array.isArray(routing.targetNames) && myNameLower) {
+        const matched = routing.targetNames.some((n) => {
+          const tn = String(n || '').trim().toLowerCase();
+          return tn && (tn === myNameLower || tn.includes(myNameLower) || myNameLower.includes(tn));
+        });
+        if (matched) return true;
+      }
+      if (!routing.targetRosterIds?.length && !routing.targetNames?.length) return true;
+      return false;
+    }
+
+    function getReceiveGainForSender(senderName = '', isTalkAll = false) {
+      const senderNameLower = String(senderName || '').trim().toLowerCase();
+      const matchingBtn = state.buttons.find((b) =>
+        (b.mode === 'single' && senderNameLower && ((b.targetName || '').toLowerCase() === senderNameLower || (b.targetName || '').toLowerCase().includes(senderNameLower))) ||
+        (isTalkAll && b.mode === 'all')
+      );
+      if (!matchingBtn) return 0.95;
+      return matchingBtn.listenMuted ? 0.0 : (matchingBtn.listenVol / 100);
+    }
+
     function updateRemotePeerReceiveGains() {
       if (!audioEngine.ctx) return;
       const now = audioEngine.ctx.currentTime;
-      const myOp = getActiveOperator();
-      const myId = myOp?.id || state.activeOperatorId;
-      const myNameLower = (myOp?.name || '').toLowerCase();
 
       audioEngine.remotePeerAudio.forEach((entry, peerUid) => {
         if (!entry.gainNode) return;
         const talkInfo = state.liveSync.remoteTalkers[peerUid];
         if (!talkInfo) {
+          // Keep audio open when Hear All is enabled (sender's txGateNode already mutes them when not holding PTT!)
+          entry.gainNode.gain.setTargetAtTime(state.monitorAllRx ? 0.95 : 0.0, now, 0.015);
+          return;
+        }
+        if (!isIncomingRoutingAudibleToMe(talkInfo, talkInfo.from)) {
           entry.gainNode.gain.setTargetAtTime(0.0, now, 0.015);
           return;
         }
-        const addressedToMe = Boolean(talkInfo.talkAll) ||
-          (Array.isArray(talkInfo.targetRosterIds) && talkInfo.targetRosterIds.includes(myId)) ||
-          (Array.isArray(talkInfo.targetNames) && talkInfo.targetNames.some((n) => n && n.toLowerCase() === myNameLower)) ||
-          (!talkInfo.targetRosterIds?.length && !talkInfo.targetNames?.length);
-
-        if (!addressedToMe) {
-          entry.gainNode.gain.setTargetAtTime(0.0, now, 0.015);
-          return;
-        }
-
-        const senderNameLower = (talkInfo.from || '').toLowerCase();
-        const matchingBtn = state.buttons.find((b) =>
-          (b.mode === 'single' && (b.targetName || '').toLowerCase() === senderNameLower) ||
-          (talkInfo.talkAll && b.mode === 'all')
-        );
-        const rxMuted = matchingBtn ? Boolean(matchingBtn.listenMuted) : false;
-        const rxVol = matchingBtn ? (matchingBtn.listenVol / 100) : 0.95;
-        entry.gainNode.gain.setTargetAtTime(rxMuted ? 0.0 : rxVol, now, 0.015);
+        const rxGain = getReceiveGainForSender(talkInfo.from, Boolean(talkInfo.talkAll));
+        entry.gainNode.gain.setTargetAtTime(rxGain, now, 0.015);
       });
     }
 
@@ -1848,7 +2245,17 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       peers: new Map(),
 
       getLocalTrack() {
+        ensureAudioContext();
         return audioEngine.txStreamDest?.stream?.getAudioTracks()?.[0] || null;
+      },
+
+      needsWsVoiceRelay() {
+        if (this.peers.size === 0) return true;
+        for (const p of this.peers.values()) {
+          const connected = p.pc.connectionState === 'connected' || p.pc.iceConnectionState === 'connected' || p.pc.iceConnectionState === 'completed';
+          if (!connected) return true;
+        }
+        return false;
       },
 
       sendSignal(toUid, payload) {
@@ -1880,9 +2287,13 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
           }
         });
         const total = this.peers.size;
-        badge.textContent = connected > 0
-          ? `LIVE • ${connected}/${total} Peer${total === 1 ? '' : 's'}`
-          : (total > 0 ? `Linking (${total})` : 'Ready (0 Peers)');
+        if (connected > 0) {
+          badge.textContent = `LIVE WebRTC • ${connected}/${total} Peer${total === 1 ? '' : 's'}`;
+        } else if (state.wsConnected && state.wsSocket && state.wsSocket.readyState === WebSocket.OPEN) {
+          badge.textContent = total > 0 ? `LIVE 1-PC Relay (${total})` : '1-PC Relay Ready';
+        } else {
+          badge.textContent = total > 0 ? `Linking (${total})` : 'Ready (0 Peers)';
+        }
       },
 
       ensurePeer(peerUid) {
@@ -2031,6 +2442,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         })),
         serverPort: state.serverPort,
         customServerUrl: state.customServerUrl || '',
+        serverHost: state.serverHost || null,
         updatedBy: getActiveOperatorName(),
         updatedAt: Date.now()
       };
@@ -2039,6 +2451,13 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     function saveSharedStudioState() {
       if (state.liveSync.applyingRemote) return;
       const payload = getSharedStudioPayload();
+      try {
+        if (state.serverHost) {
+          localStorage.setItem('quack_intercom_server_host', JSON.stringify(state.serverHost));
+        } else {
+          localStorage.removeItem('quack_intercom_server_host');
+        }
+      } catch (e) {}
       sendWsPacket({ type: 'studio_state_sync', data: payload });
       if (window.quackCloudSync) {
         window.quackCloudSync.pushSharedConfig(payload);
@@ -2060,6 +2479,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         layoutMode: state.layoutMode,
         activeOperatorId: state.activeOperatorId,
         awarenessMode: state.awarenessMode,
+        monitorAllRx: state.monitorAllRx,
         audio: {
           inputDeviceId: state.audio.inputDeviceId,
           outputDeviceIds: state.audio.outputDeviceIds,
@@ -2102,8 +2522,23 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
           });
         }
         if (data.serverPort) state.serverPort = String(data.serverPort);
-        if (typeof data.customServerUrl === 'string' && data.customServerUrl.trim()) {
+        if (typeof data.customServerUrl === 'string') {
           state.customServerUrl = data.customServerUrl.trim();
+        }
+        if ('serverHost' in data) {
+          const prevBoundAt = state.serverHost?.boundAt || 0;
+          state.serverHost = data.serverHost || null;
+          if (state.serverHost) {
+            if (state.serverHost.localIp) state.localIp = state.serverHost.localIp;
+            if (state.serverHost.port) state.serverPort = String(state.serverHost.port);
+            state.customServerUrl = state.serverHost.remoteUrl || '';
+            try { localStorage.setItem('quack_intercom_server_host', JSON.stringify(state.serverHost)); } catch (e) {}
+            if (notify && state.serverHost.boundAt && state.serverHost.boundAt !== prevBoundAt) {
+              showToast(`Server PC bound to ${state.serverHost.pcName}`);
+            }
+          } else {
+            try { localStorage.removeItem('quack_intercom_server_host'); } catch (e) {}
+          }
         }
         updateServerIpDisplays();
         if (!state.roster.some((r) => r.id === state.activeOperatorId)) {
@@ -2130,6 +2565,9 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       if (typeof prefs.awarenessMode === 'boolean') {
         state.awarenessMode = prefs.awarenessMode;
       }
+      if (typeof prefs.monitorAllRx === 'boolean') {
+        state.monitorAllRx = prefs.monitorAllRx;
+      }
       if (prefs.audio && typeof prefs.audio === 'object') {
         state.audio = { ...state.audio, ...prefs.audio };
         syncAudioControlWidgets();
@@ -2147,9 +2585,19 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     }
 
     function updateLiveSyncIndicators(isLive, count = 1, uid = null) {
+      const uidChanged = uid && uid !== state.liveSync.userId;
       if (uid) state.liveSync.userId = uid;
       state.liveSync.connected = Boolean(isLive);
       state.liveSync.onlineCount = Math.max(1, Number(count) || 1);
+
+      if (uidChanged && state.wsSocket && state.wsSocket.readyState === WebSocket.OPEN) {
+        sendWsPacket({
+          type: 'register_peer',
+          userId: state.liveSync.userId,
+          name: getActiveOperatorName(),
+          operatorId: state.activeOperatorId
+        });
+      }
 
       const dot = document.getElementById('liveSyncDot');
       const badge = document.getElementById('liveSyncCountBadge');
@@ -2274,6 +2722,12 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       applyDevicePrefs,
       applyRemoteLiveActivity,
       updateLiveSyncIndicators,
+      updateOnlineDevices: (devices) => {
+        state.liveSync.onlineDevices = Array.isArray(devices) ? devices : [];
+        if (!document.getElementById('bindServerPcModal')?.classList.contains('hidden')) {
+          renderBindOnlineDevicesList();
+        }
+      },
       syncRtcPeers: (peerIds) => rtcManager.syncPeers(peerIds),
       handleRtcSignal: (fromUid, payload) => rtcManager.handleSignal(fromUid, payload),
       getSharedStudioPayload,
@@ -2281,6 +2735,9 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         operatorName: getActiveOperatorName(),
         operatorId: state.activeOperatorId,
         permissionRole: getActiveOperator()?.permissionRole || 'crew',
+        localIp: state.localIp,
+        serverPort: state.serverPort,
+        platform: navigator.platform || 'PC',
         outputCount: state.audio.outputDeviceIds.length || 1,
         layoutMode: state.layoutMode,
         lastSeen: Date.now()
@@ -2792,6 +3249,11 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       list.innerHTML = state.roster.map((person) => {
         const isMe = person.id === state.activeOperatorId;
         const isDir = person.id === 'director' || person.permissionRole === 'director';
+        const isBoundServerHost = Boolean(
+          state.serverHost &&
+          ((person.deviceUid && person.deviceUid === state.serverHost.deviceUid) ||
+           (isMe && state.serverHost.deviceUid === state.liveSync.userId))
+        );
         const roleMeta = getRoleBadgeMeta(person.permissionRole || 'crew');
         return `
           <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${isMe ? 'bg-yellow-50 border-yellow-300' : 'bg-purple-50/70 border-purple-100'}">
@@ -2806,6 +3268,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              ${isBoundServerHost ? '<span class="font-mono text-[8px] font-black px-1.5 py-0.5 rounded bg-yellow-300 text-purple-950 border border-purple-800">SERVER PC</span>' : ''}
               <span class="font-mono text-[8px] font-black px-1.5 py-0.5 rounded ${roleMeta.cls}">${roleMeta.label}</span>
               ${isMe ? '<span class="font-mono text-[8px] font-black px-1.5 py-0.5 rounded bg-emerald-600 text-white">YOU</span>' : ''}
             </div>
@@ -2944,6 +3407,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       renderOperatorSelect();
       renderRoster();
       updateAdminBadge();
+      renderBoundServerPcUI();
       updateMicMuteButtonUI();
       updateAwarenessButtonUI();
       renderButtons();
@@ -3006,6 +3470,217 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
           ? '<i class="fa-solid fa-lock-open"></i><span>Lock Admin Design Mode</span>'
           : '<i class="fa-solid fa-lock"></i><span>Admin Design Mode</span>';
       }
+
+      const bindBtn = document.getElementById('bindServerPcBtn');
+      const bindLabel = document.getElementById('bindServerPcBtnLabel');
+      const canBindServer = hasRoleAdminAccess();
+      if (bindBtn) {
+        bindBtn.classList.toggle('hidden', !canBindServer);
+      }
+      if (bindLabel) {
+        const isThisPc = state.serverHost && state.serverHost.deviceUid === state.liveSync.userId;
+        bindLabel.textContent = isThisPc
+          ? `Server PC Bound (${state.serverHost.pcName})`
+          : (state.serverHost ? `Change Server PC (${state.serverHost.pcName})` : 'Bind PC as Server PC');
+      }
+    }
+
+    /* =========================================================================
+       ADMIN MODE: BIND PC AS SERVER PC
+       ========================================================================= */
+    function normalizeTunnelWsUrl(rawUrl) {
+      let url = String(rawUrl || '').trim();
+      if (!url) return '';
+      if (url.startsWith('https://')) url = url.replace('https://', 'wss://');
+      if (url.startsWith('http://')) url = url.replace('http://', 'ws://');
+      if (!url.startsWith('ws://') && !url.startsWith('wss://')) url = 'wss://' + url;
+      if (!url.includes('/quack-studio')) url = url.replace(/\/$/, '') + '/quack-studio';
+      return url;
+    }
+
+    function renderBoundServerPcUI() {
+      const banner = document.getElementById('boundServerPcBanner');
+      const nameEl = document.getElementById('boundServerPcName');
+      const metaEl = document.getElementById('boundServerPcMeta');
+      const badgeEl = document.getElementById('boundServerPcBadge');
+      const host = state.serverHost;
+      const isThisPc = Boolean(host && host.deviceUid === state.liveSync.userId);
+
+      if (banner) {
+        banner.className = host
+          ? (isThisPc
+              ? 'bg-emerald-50 border-2 border-emerald-400 rounded-xl p-2.5 mb-3 flex items-center justify-between gap-2'
+              : 'bg-yellow-50 border border-yellow-400 rounded-xl p-2.5 mb-3 flex items-center justify-between gap-2')
+          : 'bg-purple-50/90 border border-purple-200 rounded-xl p-2.5 mb-3 flex items-center justify-between gap-2';
+      }
+      if (nameEl) {
+        nameEl.textContent = host ? host.pcName : 'Not Bound Yet';
+      }
+      if (metaEl) {
+        metaEl.textContent = host
+          ? (host.remoteUrl ? host.remoteUrl : `ws://${host.localIp}:${host.port}/quack-studio`)
+          : 'Unlock Admin Mode to bind a PC';
+      }
+      if (badgeEl) {
+        badgeEl.classList.toggle('hidden', !host);
+        if (host) {
+          badgeEl.textContent = isThisPc ? 'THIS PC' : 'BOUND';
+          badgeEl.className = isThisPc
+            ? 'font-mono text-[9px] font-black px-2 py-0.5 rounded-md bg-emerald-600 text-white shrink-0'
+            : 'font-mono text-[9px] font-black px-2 py-0.5 rounded-md bg-purple-900 text-yellow-200 shrink-0';
+        }
+      }
+
+      // Sync modal status box if open
+      const curName = document.getElementById('bindModalCurrentName');
+      const curEp = document.getElementById('bindModalCurrentEndpoint');
+      const unbindBtn = document.getElementById('unbindServerPcBtn');
+      if (curName) {
+        curName.textContent = host
+          ? `${host.pcName}${isThisPc ? ' (This PC)' : ''}`
+          : 'None Bound';
+      }
+      if (curEp) {
+        curEp.textContent = host
+          ? `${host.remoteUrl || `ws://${host.localIp}:${host.port}/quack-studio`} • Bound by ${host.boundBy || 'Admin'}`
+          : 'No host PC bound yet';
+      }
+      if (unbindBtn) {
+        unbindBtn.classList.toggle('hidden', !host);
+      }
+    }
+
+    function renderBindOnlineDevicesList() {
+      const wrap = document.getElementById('bindOnlineDevicesList');
+      if (!wrap) return;
+      const others = (state.liveSync.onlineDevices || []).filter((d) => d && d.uid && d.uid !== state.liveSync.userId);
+      if (!others.length) {
+        wrap.innerHTML = '<div class="text-[11px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2">No other online PCs detected right now. Open Quack Intercom on another PC to see it here.</div>';
+        return;
+      }
+      wrap.innerHTML = others.map((dev) => {
+        const isBound = state.serverHost && state.serverHost.deviceUid === dev.uid;
+        const devLabel = `${dev.operatorName || 'Studio PC'} (${dev.platform || 'Device'})`;
+        const devIp = dev.localIp || state.localIp;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${isBound ? 'bg-emerald-50 border-emerald-400' : 'bg-purple-50/70 border-purple-200'}">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-purple-950 truncate">${escapeHtml(devLabel)}</div>
+              <div class="font-mono text-[10px] text-purple-700 truncate">${escapeHtml(devIp)}:${escapeHtml(dev.serverPort || '8765')} • ${escapeHtml(dev.uid)}</div>
+            </div>
+            <button type="button" onclick="bindOnlineDeviceAsServer('${escapeJs(dev.uid)}')" class="px-3 py-1.5 rounded-lg ${isBound ? 'bg-emerald-600 text-white' : 'bg-purple-900 hover:bg-purple-800 text-yellow-200'} text-[11px] font-black shrink-0">
+              ${isBound ? 'Bound' : 'Bind PC'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openBindServerPcModal() {
+      if (!hasRoleAdminAccess()) {
+        showToast('Unlock Admin Design Mode first to bind a Server PC');
+        return;
+      }
+      const nameInput = document.getElementById('bindPcNameInput');
+      const ipInput = document.getElementById('bindPcIpInput');
+      const portInput = document.getElementById('bindPcPortInput');
+      const tunnelInput = document.getElementById('bindPcTunnelInput');
+
+      const defaultPcName = (state.serverHost && state.serverHost.deviceUid === state.liveSync.userId)
+        ? state.serverHost.pcName
+        : `${getActiveOperatorName()} Studio PC`;
+
+      if (nameInput) nameInput.value = defaultPcName;
+      if (ipInput) ipInput.value = state.localIp || '127.0.0.1';
+      if (portInput) portInput.value = state.serverPort || '8765';
+      if (tunnelInput) tunnelInput.value = state.customServerUrl || '';
+
+      renderBoundServerPcUI();
+      renderBindOnlineDevicesList();
+      document.getElementById('bindServerPcModal')?.classList.remove('hidden');
+    }
+
+    function closeBindServerPcModal() {
+      document.getElementById('bindServerPcModal')?.classList.add('hidden');
+    }
+
+    async function rescanIpInBindModal() {
+      await detectLocalIp(true);
+      const ipInput = document.getElementById('bindPcIpInput');
+      if (ipInput) ipInput.value = state.localIp;
+    }
+
+    function bindCurrentPcAsServer() {
+      if (!hasRoleAdminAccess()) return;
+      const pcName = (document.getElementById('bindPcNameInput')?.value || '').trim() || `${getActiveOperatorName()} Studio PC`;
+      const localIp = (document.getElementById('bindPcIpInput')?.value || '').trim() || state.localIp || '127.0.0.1';
+      const port = (document.getElementById('bindPcPortInput')?.value || '').trim() || '8765';
+      const remoteUrl = normalizeTunnelWsUrl(document.getElementById('bindPcTunnelInput')?.value || '');
+
+      state.serverHost = {
+        pcName,
+        deviceUid: state.liveSync.userId,
+        localIp,
+        port,
+        remoteUrl,
+        boundBy: getActiveOperatorName(),
+        boundAt: Date.now()
+      };
+      state.localIp = localIp;
+      state.serverPort = port;
+      state.customServerUrl = remoteUrl;
+
+      // Link active operator record to this bound PC device UID
+      const activeOp = getActiveOperator();
+      if (activeOp) activeOp.deviceUid = state.liveSync.userId;
+
+      saveSharedStudioState();
+      updateServerIpDisplays();
+      renderAll();
+      closeBindServerPcModal();
+
+      // Reconnect or connect WebSocket to the newly bound Server PC
+      if (state.wsConnected) toggleServerConnection();
+      toggleServerConnection();
+      showToast(`Bound "${pcName}" as Studio Server PC (synced to all devices)`);
+    }
+
+    function bindOnlineDeviceAsServer(targetUid) {
+      if (!hasRoleAdminAccess()) return;
+      const dev = (state.liveSync.onlineDevices || []).find((d) => d.uid === targetUid);
+      if (!dev) return;
+
+      const pcName = `${dev.operatorName || 'Studio'} PC`;
+      const localIp = dev.localIp || state.localIp || '127.0.0.1';
+      const port = String(dev.serverPort || state.serverPort || '8765');
+
+      state.serverHost = {
+        pcName,
+        deviceUid: dev.uid,
+        localIp,
+        port,
+        remoteUrl: state.customServerUrl || '',
+        boundBy: getActiveOperatorName(),
+        boundAt: Date.now()
+      };
+      state.localIp = localIp;
+      state.serverPort = port;
+
+      saveSharedStudioState();
+      updateServerIpDisplays();
+      renderAll();
+      renderBindOnlineDevicesList();
+      showToast(`Bound "${pcName}" (${localIp}) as Studio Server PC`);
+    }
+
+    function unbindServerPc() {
+      if (!hasRoleAdminAccess()) return;
+      state.serverHost = null;
+      saveSharedStudioState();
+      updateServerIpDisplays();
+      renderAll();
+      renderBindOnlineDevicesList();
+      showToast('Unbound Studio Server PC');
     }
 
     function openRosterModal() {
@@ -3307,6 +3982,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       if (portInput) portInput.value = state.serverPort;
       if (remoteInput && state.customServerUrl) remoteInput.value = state.customServerUrl;
       if (compCode) compCode.textContent = wsUrl;
+      renderBoundServerPcUI();
     }
 
     async function detectLocalIp(notify = false) {
@@ -3404,6 +4080,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
           badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-purple-900 border border-yellow-300';
         }
         if (btn) btn.innerHTML = '<i class="fa-solid fa-link"></i><span>Connect Host</span>';
+        rtcManager.updateMeshBadge();
         showToast('Disconnected from 1-PC Studio Host');
         return;
       }
@@ -3426,6 +4103,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
             name: getActiveOperatorName(),
             operatorId: state.activeOperatorId
           });
+          rtcManager.updateMeshBadge();
           showToast(`Connected to 1-PC Host: ${wsUrl}`);
         };
         ws.onmessage = (ev) => {
@@ -3445,6 +4123,9 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
             if (msg.type === 'rtc_signal' && msg.to === state.liveSync.userId) {
               rtcManager.handleSignal(msg.from, msg.payload);
             }
+            if (msg.type === 'ws_voice_pcm') {
+              playIncomingWsPcm(msg);
+            }
             if (msg.type === 'live_talk_state' && msg.talker) {
               applyRemoteLiveActivity({ talker: msg.talker });
             }
@@ -3461,6 +4142,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         ws.onerror = () => {};
       } catch (e) {}
 
+      rtcManager.updateMeshBadge();
       showToast(`1-PC Studio Host Bridge armed @ ${wsUrl}`);
     }
 
@@ -3516,7 +4198,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         '/**',
         ' * Quack Intercom — 1-PC Studio Host Server (Zero npm install required!)',
         ' * Serves index.html + Real-Time Multi-Device Sync + Live WebRTC Voice Signaling',
-        ' * + Stream Deck / Bitfocus Companion WebSocket Bridge on port 8765.',
+        ' * + Live WebSocket Voice Relay + Stream Deck / Bitfocus Companion Bridge on port 8765.',
         ' *',
         ' * HOW TO RUN ON YOUR 1 STUDIO PC:',
         ' * 1. Put quack-server.js and index.html in the same folder.',
@@ -3652,13 +4334,28 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
        APP BOOTSTRAP ON DOM READY
        ========================================================================= */
     window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const savedHost = localStorage.getItem('quack_intercom_server_host');
+        if (savedHost) {
+          const parsedHost = JSON.parse(savedHost);
+          if (parsedHost && parsedHost.pcName) {
+            state.serverHost = parsedHost;
+            if (parsedHost.localIp) state.localIp = parsedHost.localIp;
+            if (parsedHost.port) state.serverPort = String(parsedHost.port);
+            if (parsedHost.remoteUrl) state.customServerUrl = parsedHost.remoteUrl;
+          }
+        }
+      } catch (e) {}
+
       applyLayoutMode();
       syncAudioControlWidgets();
       renderAll();
       updateServerIpDisplays();
       updateLiveSyncIndicators(false, 1, state.liveSync.userId);
 
-      await detectLocalIp(false);
+      if (!state.serverHost) {
+        await detectLocalIp(false);
+      }
       await scanAudioDevices(false);
 
       if (state.customServerUrl || (window.location.protocol === 'https:' && !window.location.host.includes('github.io') && !window.location.host.includes('googleusercontent.com')) || (window.location.port === state.serverPort)) {
@@ -3855,6 +4552,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
               }
             });
             window.quackAppSyncHooks?.updateLiveSyncIndicators(true, Math.max(1, activeDevices.length), currentUser.uid);
+            window.quackAppSyncHooks?.updateOnlineDevices(activeDevices);
             window.quackAppSyncHooks?.syncRtcPeers(activeDevices.map((d) => d.uid).filter(Boolean));
           },
           (err) => console.error('Presence listener error:', err)
