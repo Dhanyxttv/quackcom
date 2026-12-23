@@ -142,8 +142,36 @@ function mergeJoinedPerson(msg) {
   return existing || p;
 }
 
+// Bitfocus Companion: a button controls only the person named in "user".
+const COMPANION_ACTIONS = ['ptt_down', 'ptt_up', 'toggle_mic_mute'];
+function currentName(c) {
+  const person = persisted.sharedStudioState?.roster.find((r) => r.id === c.operatorId);
+  return person ? person.name : c.name;
+}
+function sendToUser(msg) {
+  const user = lower(msg.user);
+  const targets = [...clients].filter((c) => c.hasJoined && (lower(currentName(c)) === user || lower(c.operatorId) === user));
+  for (const c of targets) sendJson(c, msg);
+  return targets.length;
+}
+function handleCompanion(client, msg) {
+  if (!COMPANION_ACTIONS.includes(msg.action)) return;
+  const fail = (message) => {
+    console.log('Companion button ignored: ' + message);
+    sendJson(client, { type: 'error', message });
+  };
+  if (!lower(msg.user)) return fail('add "user":"Name" to say whose microphone to use');
+  if (msg.action !== 'toggle_mic_mute') {
+    const key = JSON.stringify([lower(msg.user), msg.buttonId]);
+    if (msg.action === 'ptt_down') client.held.set(key, msg);
+    else client.held.delete(key);
+  }
+  if (!sendToUser(msg)) fail('"' + msg.user + '" is not online in Quack Intercom');
+}
+
 function handleMessage(client, msg) {
   if (!msg || typeof msg !== 'object') return;
+  if (msg.action) { handleCompanion(client, msg); return; }
   switch (msg.type) {
     case 'register_peer': {
       if (!msg.userId) return;
@@ -200,7 +228,7 @@ function handleMessage(client, msg) {
       for (const c of clients) if (c !== client && c.userId === msg.to) sendJson(c, msg);
       return;
     default:
-      // Voice packets, talk tallies, calls and Stream Deck / Companion actions.
+      // Voice packets, talk tallies, and calls.
       broadcast(msg, client);
   }
 }
@@ -280,7 +308,7 @@ server.on('upgrade', (req, socket, head) => {
 
   const client = {
     socket, userId: null, name: '', operatorId: '', role: '', localIp: '', serverPort: String(PORT),
-    platform: '', hasJoined: false, buffer: head, parts: [], partsLength: 0, alive: true
+    platform: '', hasJoined: false, held: new Map(), buffer: head, parts: [], partsLength: 0, alive: true
   };
   clients.add(client);
   sendJson(client, { type: 'server_hello', hasState: Boolean(persisted.sharedStudioState) });
@@ -295,6 +323,8 @@ server.on('upgrade', (req, socket, head) => {
   });
   socket.on('error', () => socket.destroy());
   socket.on('close', () => {
+    // Companion vanished mid-press: release, so no microphone stays open.
+    for (const msg of client.held.values()) sendToUser({ ...msg, action: 'ptt_up' });
     if (clients.delete(client)) broadcastPeerList();
   });
 });

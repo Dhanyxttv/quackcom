@@ -639,7 +639,7 @@
                 </button>
                 <button type="button" onclick="downloadCompanionProfile()" class="px-3.5 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-xs font-black flex items-center gap-1.5">
                   <i class="fa-solid fa-file-arrow-down"></i>
-                  <span>Download Companion JSON</span>
+                  <span>Download Message List</span>
                 </button>
               </div>
             </div>
@@ -684,15 +684,13 @@
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-black uppercase text-purple-950">Bitfocus Companion PTT Payloads</span>
                   <button type="button" onclick="copyCompanionProfile()" class="px-2.5 py-1 rounded-lg bg-purple-900 text-yellow-200 text-[10px] font-black">
-                    Copy Full JSON
+                    Copy All Messages
                   </button>
                 </div>
                 <p class="text-[11px] text-purple-800 leading-relaxed">
-                  Add a <strong>Generic WebSocket</strong> connection in Companion pointing to the URL on the left, then assign Press &amp; Release actions:
+                  Add a <strong>Generic WebSocket</strong> connection in Companion pointing to the URL on the left, then use <strong>Copy Press</strong> and <strong>Copy Release</strong> on any button below. Each message controls only the person named in "user":
                 </p>
-                <pre class="bg-purple-950 text-yellow-200 rounded-xl p-3 text-[11px] font-mono overflow-x-auto leading-relaxed">Press Action:   {"action":"ptt_down","buttonId":"btn-a"}
-Release Action: {"action":"ptt_up","buttonId":"btn-a"}
-Mic Mute:       {"action":"toggle_mic_mute"}</pre>
+                <pre id="companionPayloads" class="bg-purple-950 text-yellow-200 rounded-xl p-3 text-[11px] font-mono overflow-x-auto leading-relaxed"></pre>
               </div>
             </div>
 
@@ -1187,6 +1185,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       editingButtonId: null,
       bindingKeyForButtonId: null,
       activeTalkIds: new Set(),
+      companionHeldIds: new Set(),  // buttons held from Bitfocus Companion
       talkAllActive: false,
       replyTalkActive: false,
       liveSync: {
@@ -3245,6 +3244,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       if (state.activeTalkIds.size > 0) {
         state.activeTalkIds.forEach((id) => sendWsPacket({ type: 'ptt_up', from: getActiveOperatorName(), buttonId: id }));
         state.activeTalkIds.clear();
+        state.companionHeldIds.clear();
         changed = true;
       }
       if (state.talkAllActive) {
@@ -3261,6 +3261,38 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         updateHeaderTxBadge();
         renderButtons();
       }
+    }
+
+    // Obey Companion only when the button names this person
+    function handleCompanionAction(msg) {
+      const user = String(msg.user || '').trim().toLowerCase();
+      const me = getActiveOperator();
+      if (!user || !state.hasJoinedThisDevice || !me) return;
+      if (user !== me.name.trim().toLowerCase() && user !== me.id.toLowerCase()) return;
+      if (msg.action === 'toggle_mic_mute') toggleMicMute();
+      if (msg.action === 'ptt_down' && state.buttons.some((b) => b.id === msg.buttonId)) {
+        startTalk(msg.buttonId);
+        if (state.activeTalkIds.has(msg.buttonId)) state.companionHeldIds.add(msg.buttonId);
+      }
+      if (msg.action === 'ptt_up') {
+        state.companionHeldIds.delete(msg.buttonId);
+        stopTalk(msg.buttonId);
+      }
+    }
+
+    // Clicking elsewhere or switching window must not cut off a held Companion button
+    function releaseLocalTalk() {
+      [...state.activeTalkIds].filter((id) => !state.companionHeldIds.has(id)).forEach(stopTalk);
+      stopTalkAll();
+      stopReplyTalk();
+    }
+
+    function companionMessage(action, btnId) {
+      return JSON.stringify({ action, user: getActiveOperatorName(), buttonId: btnId });
+    }
+
+    function copyCompanionMessage(action, btnId) {
+      copyTextFallback(companionMessage(action, btnId), action === 'ptt_down' ? 'Copied PRESS message' : 'Copied RELEASE message');
     }
 
     function setButtonListenVolume(btnId, val) {
@@ -3283,10 +3315,10 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     }
 
     // Global Safety Release (prevents stuck PTT if mouse/touch leaves window)
-    window.addEventListener('mouseup', stopAllActiveTransmissions);
-    window.addEventListener('touchend', stopAllActiveTransmissions);
-    window.addEventListener('touchcancel', stopAllActiveTransmissions);
-    window.addEventListener('blur', stopAllActiveTransmissions);
+    window.addEventListener('mouseup', releaseLocalTalk);
+    window.addEventListener('touchend', releaseLocalTalk);
+    window.addEventListener('touchcancel', releaseLocalTalk);
+    window.addEventListener('blur', releaseLocalTalk);
 
     /* =========================================================================
        ROLES, PERMISSIONS & MANDATORY DEVICE JOIN MODAL
@@ -3757,6 +3789,13 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       }
 
       // Deck & Companion Key Binding Cards
+      const payloads = document.getElementById('companionPayloads');
+      if (payloads) {
+        const first = state.buttons[0]?.id || '';
+        payloads.textContent = 'Press:    ' + companionMessage('ptt_down', first) +
+          '\nRelease:  ' + companionMessage('ptt_up', first) +
+          '\nMic Mute: ' + JSON.stringify({ action: 'toggle_mic_mute', user: getActiveOperatorName() });
+      }
       if (deckGrid) {
         deckGrid.innerHTML = state.buttons.map((btn) => {
           const isBinding = state.bindingKeyForButtonId === btn.id;
@@ -3785,6 +3824,8 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
                   class="ptt-trigger-btn px-2.5 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-yellow-200 text-[11px] font-black">
                   Hold Test PTT
                 </button>
+                <button type="button" onclick="copyCompanionMessage('ptt_down', '${escapeJs(btn.id)}')" class="px-2.5 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[11px] font-black">Copy Press</button>
+                <button type="button" onclick="copyCompanionMessage('ptt_up', '${escapeJs(btn.id)}')" class="px-2.5 py-2 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-purple-950 border border-yellow-400 text-[11px] font-black">Copy Release</button>
               </div>
             </div>
           `;
@@ -4486,6 +4527,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       state.wsSocket = null;
       state.wsConnected = false;
       state.pendingWsQueue = [];
+      [...state.companionHeldIds].forEach((id) => { state.companionHeldIds.delete(id); stopTalk(id); });
       if (ws) { try { ws.close(); } catch (e) {} }
       rtcManager.closeAll();
       state.liveSync.remoteTalkers = {};
@@ -4548,9 +4590,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data);
-          if (msg.action === 'ptt_down' && msg.buttonId) startTalk(msg.buttonId);
-          if (msg.action === 'ptt_up' && msg.buttonId) stopTalk(msg.buttonId);
-          if (msg.action === 'toggle_mic_mute') toggleMicMute();
+          if (msg.action) handleCompanionAction(msg);
           if (msg.type === 'server_hello' && !msg.hasState) {
             sendWsPacket({ type: 'studio_seed', data: getSharedStudioPayload() });
           }
@@ -4640,8 +4680,8 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
           label: b.label,
           destination: getButtonDestinationText(b),
           hotkey: b.hotkey || '',
-          pressPayload: { action: 'ptt_down', buttonId: b.id },
-          releasePayload: { action: 'ptt_up', buttonId: b.id }
+          pressPayload: companionMessage('ptt_down', b.id),
+          releasePayload: companionMessage('ptt_up', b.id)
         }))
       }, null, 2);
     }
@@ -4892,8 +4932,36 @@ function mergeJoinedPerson(msg) {
   return existing || p;
 }
 
+// Bitfocus Companion: a button controls only the person named in "user".
+const COMPANION_ACTIONS = ['ptt_down', 'ptt_up', 'toggle_mic_mute'];
+function currentName(c) {
+  const person = persisted.sharedStudioState?.roster.find((r) => r.id === c.operatorId);
+  return person ? person.name : c.name;
+}
+function sendToUser(msg) {
+  const user = lower(msg.user);
+  const targets = [...clients].filter((c) => c.hasJoined && (lower(currentName(c)) === user || lower(c.operatorId) === user));
+  for (const c of targets) sendJson(c, msg);
+  return targets.length;
+}
+function handleCompanion(client, msg) {
+  if (!COMPANION_ACTIONS.includes(msg.action)) return;
+  const fail = (message) => {
+    console.log('Companion button ignored: ' + message);
+    sendJson(client, { type: 'error', message });
+  };
+  if (!lower(msg.user)) return fail('add "user":"Name" to say whose microphone to use');
+  if (msg.action !== 'toggle_mic_mute') {
+    const key = JSON.stringify([lower(msg.user), msg.buttonId]);
+    if (msg.action === 'ptt_down') client.held.set(key, msg);
+    else client.held.delete(key);
+  }
+  if (!sendToUser(msg)) fail('"' + msg.user + '" is not online in Quack Intercom');
+}
+
 function handleMessage(client, msg) {
   if (!msg || typeof msg !== 'object') return;
+  if (msg.action) { handleCompanion(client, msg); return; }
   switch (msg.type) {
     case 'register_peer': {
       if (!msg.userId) return;
@@ -4950,7 +5018,7 @@ function handleMessage(client, msg) {
       for (const c of clients) if (c !== client && c.userId === msg.to) sendJson(c, msg);
       return;
     default:
-      // Voice packets, talk tallies, calls and Stream Deck / Companion actions.
+      // Voice packets, talk tallies, and calls.
       broadcast(msg, client);
   }
 }
@@ -5030,7 +5098,7 @@ server.on('upgrade', (req, socket, head) => {
 
   const client = {
     socket, userId: null, name: '', operatorId: '', role: '', localIp: '', serverPort: String(PORT),
-    platform: '', hasJoined: false, buffer: head, parts: [], partsLength: 0, alive: true
+    platform: '', hasJoined: false, held: new Map(), buffer: head, parts: [], partsLength: 0, alive: true
   };
   clients.add(client);
   sendJson(client, { type: 'server_hello', hasState: Boolean(persisted.sharedStudioState) });
@@ -5045,6 +5113,8 @@ server.on('upgrade', (req, socket, head) => {
   });
   socket.on('error', () => socket.destroy());
   socket.on('close', () => {
+    // Companion vanished mid-press: release, so no microphone stays open.
+    for (const msg of client.held.values()) sendToUser({ ...msg, action: 'ptt_up' });
     if (clients.delete(client)) broadcastPeerList();
   });
 });
