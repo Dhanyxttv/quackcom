@@ -1140,12 +1140,20 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
   <script>
     const ADMIN_PASSWORD = 'ttvkl2026';
 
+    function readLocal(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function writeLocal(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+
     // Persistent device ID stored via cookie (works for 1-PC Node server refreshes; overridden by Cloud UID when available)
     function getOrCreateDeviceCookieId() {
       try {
         const match = document.cookie.match(/(?:^|;\s*)quack_uid=([^;]+)/);
-        if (match && match[1]) return decodeURIComponent(match[1]);
-        const newId = 'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        const savedId = readLocal('quack_uid') || (match && match[1] ? decodeURIComponent(match[1]) : '');
+        const newId = savedId || 'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        writeLocal('quack_uid', newId);
         document.cookie = `quack_uid=${encodeURIComponent(newId)}; path=/; max-age=31536000; SameSite=Lax`;
         return newId;
       } catch (e) {
@@ -1164,7 +1172,11 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       hasJoinedThisDevice: false,
       sessionChecked: false,
       savedJoinProfile: null,       // { operatorId, name, role }
-      wsConnected: false,
+      deviceServerUrl: readLocal('quack_server_url') || '', // server address saved on this device
+      prefsSavedAt: 0,
+      pendingServerHost: null,
+      wsWanted: false,              // user wants to be connected (keeps retrying)
+      wsConnected: false,           // connection is really open
       wsSocket: null,
       pendingWsQueue: [],
       activeOperatorId: 'director',
@@ -1362,7 +1374,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     async function unlockAudioPlayback() {
       const ctx = ensureAudioContext();
       if (ctx && ctx.state === 'suspended') {
-        try { await ctx.resume(); } catch (e) {}
+        await resumeContext(ctx);
       }
       await resumeAllOutputSinks();
       for (const peer of audioEngine.remotePeerAudio.values()) {
@@ -1502,7 +1514,25 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       } catch (e) {}
     }
 
-    async function startLiveAudioEngine() {
+    // resume() never settles until the user touches the page, so do not wait forever
+    function resumeContext(ctx) {
+      return Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+    }
+
+    let micStarting = null;
+    function startLiveAudioEngine() {
+      if (!micStarting) micStarting = openLiveAudioEngine().finally(() => { micStarting = null; });
+      return micStarting;
+    }
+
+    async function startMicIfAlreadyAllowed() {
+      try {
+        const perm = await navigator.permissions.query({ name: 'microphone' });
+        if (perm.state === 'granted') await startLiveAudioEngine();
+      } catch (e) {}
+    }
+
+    async function openLiveAudioEngine() {
       const ctx = ensureAudioContext();
       if (!ctx) {
         showToast('Web Audio API is not supported in this browser');
@@ -1784,7 +1814,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     async function resumeAllOutputSinks() {
       const ctx = ensureAudioContext();
       if (ctx && ctx.state === 'suspended') {
-        try { await ctx.resume(); } catch (e) {}
+        await resumeContext(ctx);
       }
       for (const entry of audioEngine.outputSinkElements.values()) {
         try {
@@ -1825,8 +1855,11 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
           : [{ deviceId: 'default', label: 'System Default Speaker / Headset' }];
 
         // Keep only existing selected outputs or fall back to first available
-        const validOutIds = new Set(state.audio.availableOutputs.map((o) => o.deviceId));
-        state.audio.outputDeviceIds = state.audio.outputDeviceIds.filter((id) => validOutIds.has(id));
+        // (before mic permission the browser hides device ids, so keep the saved choice)
+        if (outputs.some((o) => o.label)) {
+          const validOutIds = new Set(state.audio.availableOutputs.map((o) => o.deviceId));
+          state.audio.outputDeviceIds = state.audio.outputDeviceIds.filter((id) => validOutIds.has(id));
+        }
         if (!state.audio.outputDeviceIds.length) {
           state.audio.outputDeviceIds = [state.audio.availableOutputs[0].deviceId];
         }
@@ -1954,7 +1987,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       const ctx = ensureAudioContext();
       if (!ctx) return;
       if (ctx.state === 'suspended') {
-        try { await ctx.resume(); } catch (e) {}
+        await resumeContext(ctx);
       }
       const supportsSinkId = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
       const osc = ctx.createOscillator();
@@ -2330,7 +2363,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         if (this.peers.has(peerUid)) return this.peers.get(peerUid);
 
         const pc = new RTCPeerConnection(RTC_CONFIG);
-        const entry = { pc, pendingIce: [] };
+        const entry = { pc, pendingIce: [], id: Math.random().toString(36).slice(2), remoteId: null };
         this.peers.set(peerUid, entry);
 
         const localTrack = this.getLocalTrack();
@@ -2354,8 +2387,12 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
         pc.onconnectionstatechange = () => {
           this.updateMeshBadge();
-          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          if (pc.connectionState === 'failed' && this.peers.get(peerUid) === entry) {
             this.closePeer(peerUid);
+            setTimeout(() => {
+              const online = state.liveSync.onlineDevices.some((d) => d.uid === peerUid);
+              if (online && !this.peers.has(peerUid) && state.liveSync.userId > peerUid) this.initiateOffer(peerUid);
+            }, 4000);
           }
         };
 
@@ -2370,7 +2407,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         try {
           const offer = await entry.pc.createOffer({ offerToReceiveAudio: true });
           await entry.pc.setLocalDescription(offer);
-          this.sendSignal(peerUid, { kind: 'offer', sdp: entry.pc.localDescription });
+          this.sendSignal(peerUid, { kind: 'offer', pcId: entry.id, sdp: entry.pc.localDescription });
         } catch (e) {
           console.error('WebRTC offer error:', e);
         }
@@ -2378,8 +2415,16 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
       async handleSignal(fromUid, payload) {
         if (!fromUid || fromUid === state.liveSync.userId || !payload) return;
-        const entry = this.ensurePeer(fromUid);
+        let entry = this.ensurePeer(fromUid);
         if (!entry) return;
+        if (payload.kind === 'offer') {
+          // The other side started a new connection: ours is stale, so replace it
+          if (entry.remoteId && entry.remoteId !== payload.pcId) {
+            this.closePeer(fromUid);
+            entry = this.ensurePeer(fromUid);
+          }
+          entry.remoteId = payload.pcId;
+        }
         const { pc } = entry;
 
         try {
@@ -2442,6 +2487,10 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         this.updateMeshBadge();
       },
 
+      closeAll() {
+        Array.from(this.peers.keys()).forEach((uid) => this.closePeer(uid));
+      },
+
       closePeer(peerUid) {
         const entry = this.peers.get(peerUid);
         if (entry) {
@@ -2456,6 +2505,73 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     /* =========================================================================
        LIVE MULTI-DEVICE SYNC HELPERS (CLOUD + 1-PC WS + SAME-BROWSER TABS)
        ========================================================================= */
+    function persistLocal() {
+      writeLocal('quack_studio_v1', JSON.stringify({ shared: getSharedStudioPayload(), prefs: getDevicePrefsPayload() }));
+    }
+
+    function restoreLocal() {
+      let saved = null;
+      try { saved = JSON.parse(readLocal('quack_studio_v1') || 'null'); } catch (e) {}
+      if (!saved) return;
+      applySharedStudioConfig(saved.shared, false);
+      state.prefsSavedAt = saved.prefs?.savedAt || 0;
+      applyDevicePrefs(saved.prefs);
+      if (state.hasJoinedThisDevice) markSessionChecked(true);
+    }
+
+    function setDeviceServerUrl(url) {
+      state.deviceServerUrl = url;
+      writeLocal('quack_server_url', url);
+    }
+
+    // Keeps this device locked onto its saved person, even if the incoming roster lacks them
+    function ensureSelfInRoster() {
+      const me = state.savedJoinProfile;
+      if (!me) return;
+      let person = state.roster.find((r) => r.id === me.operatorId) ||
+        state.roster.find((r) => me.name && r.name.toLowerCase() === me.name.toLowerCase());
+      if (!person && me.name) {
+        person = { id: me.operatorId, name: me.name, role: me.role, permissionRole: 'crew', deviceUid: state.liveSync.userId };
+        state.roster.push(person);
+      }
+      if (!person) return;
+      state.activeOperatorId = person.id;
+      state.savedJoinProfile = { ...me, operatorId: person.id, name: person.name, role: person.role };
+    }
+
+    function registerPeer() {
+      sendWsPacket({
+        type: 'register_peer',
+        userId: state.liveSync.userId,
+        hasJoined: state.hasJoinedThisDevice,
+        name: state.hasJoinedThisDevice ? getActiveOperatorName() : 'Joining...',
+        operatorId: state.hasJoinedThisDevice ? state.activeOperatorId : '',
+        role: state.hasJoinedThisDevice ? (getActiveOperator()?.role || 'Studio Device') : '',
+        localIp: state.localIp,
+        serverPort: state.serverPort,
+        platform: navigator.platform || 'Device'
+      });
+    }
+
+    function handleServerProfile(prefs) {
+      if (prefs?.hasJoined && (!state.hasJoinedThisDevice || (prefs.savedAt || 0) > state.prefsSavedAt)) {
+        applyDevicePrefs(prefs);
+        state.prefsSavedAt = prefs.savedAt || 0;
+        persistLocal();
+      }
+      markSessionChecked(state.hasJoinedThisDevice);
+      if (!state.hasJoinedThisDevice) return;
+      ensureSelfInRoster();
+      sendWsPacket({
+        type: 'join_studio',
+        rejoin: true,
+        userId: state.liveSync.userId,
+        person: { ...getActiveOperator(), deviceUid: state.liveSync.userId },
+        baseState: getSharedStudioPayload(),
+        devicePrefs: getDevicePrefsPayload()
+      });
+    }
+
     function getSharedStudioPayload() {
       return {
         roster: state.roster,
@@ -2480,6 +2596,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     function saveSharedStudioState() {
       if (state.liveSync.applyingRemote) return;
       const payload = getSharedStudioPayload();
+      persistLocal();
       sendWsPacket({ type: 'studio_state_sync', data: payload });
       if (window.quackCloudSync) {
         window.quackCloudSync.pushSharedConfig(payload);
@@ -2498,6 +2615,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       });
       const activeOp = getActiveOperator();
       return {
+        savedAt: state.prefsSavedAt,
         hasJoined: Boolean(state.hasJoinedThisDevice),
         layoutMode: state.layoutMode,
         activeOperatorId: state.activeOperatorId,
@@ -2523,7 +2641,9 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     }
 
     function saveDevicePrefs() {
+      state.prefsSavedAt = Date.now();
       const prefs = getDevicePrefsPayload();
+      persistLocal();
       sendWsPacket({
         type: 'save_device_prefs',
         userId: state.liveSync.userId,
@@ -2570,6 +2690,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
             if (state.serverHost.port) state.serverPort = String(state.serverHost.port);
             state.customServerUrl = state.serverHost.remoteUrl || '';
             if (notify && state.serverHost.boundAt && state.serverHost.boundAt !== prevBoundAt) {
+              if (state.serverHost.remoteUrl) setDeviceServerUrl(state.serverHost.remoteUrl);
               showToast(`Server PC bound to ${state.serverHost.pcName}`);
             }
           }
@@ -2577,16 +2698,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         updateServerIpDisplays();
 
         // Keep this device locked onto its saved joined operator across live sync updates
-        if (state.savedJoinProfile) {
-          const matchedById = state.roster.find((r) => r.id === state.savedJoinProfile.operatorId);
-          const matchedByName = state.roster.find((r) => r.name.toLowerCase() === (state.savedJoinProfile.name || '').toLowerCase());
-          if (matchedById) {
-            state.activeOperatorId = matchedById.id;
-          } else if (matchedByName) {
-            state.activeOperatorId = matchedByName.id;
-            state.savedJoinProfile.operatorId = matchedByName.id;
-          }
-        }
+        ensureSelfInRoster();
         if (!state.roster.some((r) => r.id === state.activeOperatorId)) {
           state.activeOperatorId = state.roster[0]?.id || 'director';
         }
@@ -2596,6 +2708,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         if (notify && data.updatedBy) {
           showToast(`Live Sync updated by ${data.updatedBy}`);
         }
+        persistLocal();
       } finally {
         state.liveSync.applyingRemote = false;
       }
@@ -2653,6 +2766,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         state.audio = { ...state.audio, ...prefs.audio };
         syncAudioControlWidgets();
         renderAudioHardwareUI();
+        if (audioEngine.masterBusNode) audioEngine.masterBusNode.gain.value = state.audio.masterVolume / 100;
       }
       if (prefs.channelListen && typeof prefs.channelListen === 'object') {
         state.buttons.forEach((b) => {
@@ -2667,16 +2781,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
       if (prefs.hasJoined && !wasAlreadyJoined) {
         if (window.quackCloudSync) window.quackCloudSync.updatePresence();
-        sendWsPacket({
-          type: 'register_peer',
-          userId: state.liveSync.userId,
-          name: getActiveOperatorName(),
-          operatorId: state.activeOperatorId,
-          role: getActiveOperator()?.role || 'Studio Device',
-          localIp: state.localIp,
-          serverPort: state.serverPort,
-          platform: navigator.platform || 'Device'
-        });
+        registerPeer();
         showToast(`Welcome back, ${getActiveOperatorName()}! Studio settings restored.`);
       }
     }
@@ -2756,16 +2861,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       state.liveSync.onlineCount = Math.max(1, Number(count) || 1);
 
       if (uidChanged && state.wsSocket && state.wsSocket.readyState === WebSocket.OPEN) {
-        sendWsPacket({
-          type: 'register_peer',
-          userId: state.liveSync.userId,
-          name: getActiveOperatorName(),
-          operatorId: state.activeOperatorId,
-          role: getActiveOperator()?.role || 'Studio Device',
-          localIp: state.localIp,
-          serverPort: state.serverPort,
-          platform: navigator.platform || 'Device'
-        });
+        registerPeer();
       }
 
       const dot = document.getElementById('liveSyncDot');
@@ -2848,6 +2944,10 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       }
     }
 
+    function isTalking(t) {
+      return Boolean(t.talkAll || t.buttonIds?.length || t.targetNames?.length || t.targetRosterIds?.length);
+    }
+
     function applyRemoteLiveActivity(data) {
       if (!data) return;
       if (data.talkers && typeof data.talkers === 'object') {
@@ -2855,7 +2955,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         const cleaned = {};
         Object.entries(data.talkers).forEach(([uid, info]) => {
           if (uid !== state.liveSync.userId && info && (now - (info.ts || 0) < 30000)) {
-            if ((Array.isArray(info.buttonIds) && info.buttonIds.length) || info.talkAll) {
+            if (isTalking(info)) {
               cleaned[uid] = info;
             }
           }
@@ -2865,7 +2965,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         renderButtons();
       } else if (data.talker && data.talker.userId !== state.liveSync.userId) {
         const t = data.talker;
-        if ((t.buttonIds && t.buttonIds.length) || t.talkAll) {
+        if (isTalking(t)) {
           state.liveSync.remoteTalkers[t.userId] = t;
           state.lastCallerName = t.from || state.lastCallerName;
           renderOperatorSelect();
@@ -2910,7 +3010,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         // Detect newly connected live devices across browsers and reflect their names immediately
         nextList.forEach((dev) => {
           if (!dev || !dev.uid || dev.uid === state.liveSync.userId) return;
-          if (!prevMap.has(dev.uid) && dev.hasJoined && dev.operatorName) {
+          if (!dev.viaHost && !prevMap.has(dev.uid) && dev.hasJoined && dev.operatorName) {
             const joinId = `pres-${dev.uid}-${dev.joinedAt || dev.operatorName}`;
             if (joinId !== state.liveSync.lastJoinId && (Date.now() - (dev.joinedAt || Date.now()) < 45000)) {
               handleMemberJoinedEvent({
@@ -3049,7 +3149,6 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
 
     function sendQuackCue() {
       const msg = `Quack Studio Cue from ${getActiveOperatorName()}`;
-      sendWsPacket({ type: 'quack_cue', from: getActiveOperatorName() });
       triggerAwarenessAlert(msg, true);
       showToast('Sent Quack Studio Cue to all devices');
     }
@@ -3349,6 +3448,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       };
 
       closeJoinModal();
+      saveDevicePrefs();
       handleMemberJoinedEvent(joinEvent, true);
       renderAll();
 
@@ -3366,6 +3466,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       sendWsPacket({
         type: 'join_studio',
         userId: state.liveSync.userId,
+        baseState: getSharedStudioPayload(),
         person: joinedPerson,
         previousName,
         button: createdButton,
@@ -3399,16 +3500,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       saveDevicePrefs();
       renderAll();
       if (window.quackCloudSync) window.quackCloudSync.updatePresence();
-      sendWsPacket({
-        type: 'register_peer',
-        userId: state.liveSync.userId,
-        name: getActiveOperatorName(),
-        operatorId: state.activeOperatorId,
-        role: op?.role || 'Studio Device',
-        localIp: state.localIp,
-        serverPort: state.serverPort,
-        platform: navigator.platform || 'Device'
-      });
+      registerPeer();
     }
 
     /* =========================================================================
@@ -3926,6 +4018,8 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       state.localIp = localIp;
       state.serverPort = port;
       state.customServerUrl = remoteUrl;
+      setDeviceServerUrl(remoteUrl);
+      state.pendingServerHost = state.serverHost; // survives the first sync from the server
 
       // Link active operator record to this bound PC device UID
       const activeOp = getActiveOperator();
@@ -3937,8 +4031,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       closeBindServerPcModal();
 
       // Reconnect or connect WebSocket to the newly bound Server PC
-      if (state.wsConnected) toggleServerConnection();
-      toggleServerConnection();
+      reconnectServer();
       showToast(`Bound "${pcName}" as Studio Server PC (synced to all devices)`);
     }
 
@@ -4251,17 +4344,24 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     /* =========================================================================
        1-PC HOST URL, AUTO LOCAL IP DETECTION, WEBSOCKET & STREAM DECK PAIRING
        ========================================================================= */
+    function isStaticHost() {
+      return !/^https?:$/.test(window.location.protocol) || /github\.io$|googleusercontent\.com$/.test(window.location.hostname);
+    }
+
     function getStudioWsUrl() {
-      if (state.customServerUrl && state.customServerUrl.trim()) {
-        return state.customServerUrl.trim();
+      // Opened from the Server PC itself (or its tunnel): always use that same address
+      if (!isStaticHost()) {
+        return `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/quack-studio`;
       }
-      if (window.location.protocol === 'https:' && window.location.host && !window.location.host.includes('github.io') && !window.location.host.includes('googleusercontent.com')) {
-        return `wss://${window.location.host}/quack-studio`;
-      }
-      if (window.location.protocol === 'http:' && window.location.port === state.serverPort && window.location.hostname) {
-        return `ws://${window.location.host}/quack-studio`;
-      }
+      if (state.deviceServerUrl) return state.deviceServerUrl;
+      if (state.customServerUrl) return state.customServerUrl;
+      // Secure pages may only use plain ws:// on the same PC
+      if (state.serverHost?.deviceUid === state.liveSync.userId) return `ws://localhost:${state.serverPort}/quack-studio`;
       return `ws://${state.localIp}:${state.serverPort}/quack-studio`;
+    }
+
+    function hasServerAddress() {
+      return !isStaticHost() || Boolean(state.deviceServerUrl || state.customServerUrl || state.serverHost);
     }
 
     function updateServerIpDisplays() {
@@ -4277,7 +4377,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       if (wsPrev) wsPrev.textContent = wsUrl;
       if (ipInput) ipInput.value = state.localIp;
       if (portInput) portInput.value = state.serverPort;
-      if (remoteInput && state.customServerUrl) remoteInput.value = state.customServerUrl;
+      if (remoteInput && (state.deviceServerUrl || state.customServerUrl)) remoteInput.value = state.deviceServerUrl || state.customServerUrl;
       if (compCode) compCode.textContent = wsUrl;
       renderBoundServerPcUI();
     }
@@ -4326,27 +4426,20 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     }
 
     function applyRemoteUrlOverride() {
-      let url = (document.getElementById('remoteServerUrlInput')?.value || '').trim();
-      if (url) {
-        if (url.startsWith('https://')) url = url.replace('https://', 'wss://');
-        if (url.startsWith('http://')) url = url.replace('http://', 'ws://');
-        if (!url.startsWith('ws://') && !url.startsWith('wss://')) url = 'wss://' + url;
-        if (!url.includes('/quack-studio')) url = url.replace(/\/$/, '') + '/quack-studio';
-      }
+      const url = normalizeTunnelWsUrl(document.getElementById('remoteServerUrlInput')?.value || '');
+      setDeviceServerUrl(url);
       state.customServerUrl = url;
       saveSharedStudioState();
       updateServerIpDisplays();
-      if (state.wsConnected) {
-        toggleServerConnection();
-        toggleServerConnection();
-      }
-      showToast(url ? `1-PC Remote Host set: ${url}` : 'Cleared remote URL (using LAN IP)');
+      if (url) reconnectServer();
+      showToast(url ? `Server address saved: ${url}` : 'Cleared remote URL (using LAN IP)');
     }
 
     function applyCustomServerEndpoint() {
       const ip = (document.getElementById('customServerIpInput')?.value || '').trim();
       const port = (document.getElementById('customServerPortInput')?.value || '').trim() || '8765';
       state.customServerUrl = '';
+      setDeviceServerUrl('');
       if (ip) state.localIp = ip;
       state.serverPort = port;
       const remoteInput = document.getElementById('remoteServerUrlInput');
@@ -4364,111 +4457,161 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       }
     }
 
-    function toggleServerConnection() {
+    const SERVER_BADGES = {
+      offline: ['Not Connected', 'bg-yellow-100 text-purple-900 border-yellow-300'],
+      connecting: ['Connecting...', 'bg-amber-100 text-amber-900 border-amber-300'],
+      online: ['Host Linked', 'bg-emerald-100 text-emerald-900 border-emerald-300']
+    };
+    function setServerStatus(status) {
       const badge = document.getElementById('serverStatusBadge');
       const btn = document.getElementById('connectServerBtn');
+      if (badge) {
+        badge.textContent = SERVER_BADGES[status][0];
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold border ' + SERVER_BADGES[status][1];
+      }
+      if (btn) {
+        btn.innerHTML = state.wsWanted
+          ? '<i class="fa-solid fa-link-slash"></i><span>Disconnect</span>'
+          : '<i class="fa-solid fa-link"></i><span>Connect Host</span>';
+      }
+      rtcManager.updateMeshBadge();
+    }
 
-      if (state.wsConnected) {
-        if (state.wsSocket) {
-          try { state.wsSocket.close(); } catch (e) {}
-          state.wsSocket = null;
-        }
-        state.wsConnected = false;
-        if (badge) {
-          badge.textContent = 'Local Ready';
-          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-purple-900 border border-yellow-300';
-        }
-        if (btn) btn.innerHTML = '<i class="fa-solid fa-link"></i><span>Connect Host</span>';
-        rtcManager.updateMeshBadge();
-        showToast('Disconnected from 1-PC Studio Host');
+    let wsRetryTimer = null;
+    let wsRetryMs = 1000;
+
+    function dropServerSocket() {
+      clearTimeout(wsRetryTimer);
+      const ws = state.wsSocket;
+      state.wsSocket = null;
+      state.wsConnected = false;
+      state.pendingWsQueue = [];
+      if (ws) { try { ws.close(); } catch (e) {} }
+      rtcManager.closeAll();
+      state.liveSync.remoteTalkers = {};
+      state.liveSync.onlineDevices = [];
+      updateLiveSyncIndicators(false, 1);
+      renderRoster();
+      renderButtons();
+    }
+
+    function disconnectServer() {
+      state.wsWanted = false;
+      dropServerSocket();
+      setServerStatus('offline');
+      showToast('Disconnected from Server PC');
+    }
+
+    function reconnectServer() {
+      dropServerSocket();
+      connectServer();
+    }
+
+    function toggleServerConnection() {
+      if (state.wsWanted) disconnectServer();
+      else connectServer();
+    }
+
+    function connectServer() {
+      clearTimeout(wsRetryTimer);
+      const wsUrl = getStudioWsUrl();
+      state.wsWanted = true;
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (e) {
+        // Browsers refuse ws:// to another PC from an https:// page
+        state.wsWanted = false;
+        setServerStatus('offline');
+        showToast('This page needs a wss:// Server PC address. Set it in Deck & Companion.');
         return;
       }
-
-      const wsUrl = getStudioWsUrl();
-      state.wsConnected = true;
-      if (badge) {
-        badge.textContent = 'Host Linked';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300';
-      }
-      if (btn) btn.innerHTML = '<i class="fa-solid fa-link-slash"></i><span>Disconnect</span>';
-
-      try {
-        const ws = new WebSocket(wsUrl);
-        state.wsSocket = ws;
-        ws.onopen = () => {
-          sendWsPacket({
-            type: 'register_peer',
-            userId: state.liveSync.userId,
-            name: getActiveOperatorName(),
-            operatorId: state.activeOperatorId,
-            role: getActiveOperator()?.role || 'Studio Device',
-            localIp: state.localIp,
-            serverPort: state.serverPort,
-            platform: navigator.platform || 'Device'
-          });
-          // Flush any packets sent while WebSocket was still opening (e.g. join_studio)
-          while (state.pendingWsQueue.length) {
-            sendWsPacket(state.pendingWsQueue.shift());
+      state.wsSocket = ws;
+      setServerStatus('connecting');
+      ws.onopen = () => {
+        if (state.wsSocket !== ws) return;
+        state.wsConnected = true;
+        wsRetryMs = 1000;
+        const queued = state.pendingWsQueue.splice(0);
+        registerPeer();
+        queued.forEach(sendWsPacket);
+        setServerStatus('online');
+        showToast('Connected to Server PC');
+      };
+      ws.onclose = () => {
+        if (state.wsSocket !== ws) return;
+        dropServerSocket();
+        setServerStatus('connecting');
+        wsRetryTimer = setTimeout(connectServer, wsRetryMs);
+        wsRetryMs = Math.min(wsRetryMs * 2, 10000);
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.action === 'ptt_down' && msg.buttonId) startTalk(msg.buttonId);
+          if (msg.action === 'ptt_up' && msg.buttonId) stopTalk(msg.buttonId);
+          if (msg.action === 'toggle_mic_mute') toggleMicMute();
+          if (msg.type === 'server_hello' && !msg.hasState) {
+            sendWsPacket({ type: 'studio_seed', data: getSharedStudioPayload() });
           }
-          rtcManager.updateMeshBadge();
-          showToast(`Connected to 1-PC Host: ${wsUrl}`);
-        };
-        ws.onmessage = (ev) => {
-          try {
-            const msg = JSON.parse(ev.data);
-            if (msg.action === 'ptt_down' && msg.buttonId) startTalk(msg.buttonId);
-            if (msg.action === 'ptt_up' && msg.buttonId) stopTalk(msg.buttonId);
-            if (msg.action === 'toggle_mic_mute') toggleMicMute();
-            if (msg.type === 'studio_state_sync' && msg.data) {
-              applySharedStudioConfig(msg.data, Boolean(msg.notify));
+          if (msg.type === 'studio_state_sync' && msg.data) {
+            applySharedStudioConfig(msg.data, Boolean(msg.notify));
+            if (state.pendingServerHost) {
+              state.serverHost = state.pendingServerHost;
+              state.pendingServerHost = null;
+              saveSharedStudioState();
+              renderAll();
             }
-            if (msg.type === 'device_prefs_sync') {
-              if (msg.prefs) applyDevicePrefs(msg.prefs);
-              markSessionChecked(Boolean(msg.prefs?.hasJoined));
-            }
-            if (msg.type === 'member_joined' && msg.joinEvent) {
-              handleMemberJoinedEvent(msg.joinEvent, msg.joinEvent.userId === state.liveSync.userId);
-            }
-            if (msg.type === 'peer_list' && Array.isArray(msg.peers)) {
-              const mappedDevices = msg.peers.map((p) => ({
-                uid: p.userId,
-                operatorName: p.name || 'Studio Device',
-                operatorId: p.operatorId || '',
-                role: p.role || 'Studio Device',
-                localIp: p.localIp || '',
-                serverPort: p.serverPort || '8765',
-                platform: p.platform || 'Device',
-                hasJoined: true
-              }));
-              const ids = mappedDevices.map((d) => d.uid).filter(Boolean);
-              updateLiveSyncIndicators(true, Math.max(1, ids.length), state.liveSync.userId);
-              window.quackAppSyncHooks?.updateOnlineDevices(mappedDevices);
-              rtcManager.syncPeers(ids);
-            }
-            if (msg.type === 'rtc_signal' && msg.to === state.liveSync.userId) {
-              rtcManager.handleSignal(msg.from, msg.payload);
-            }
-            if (msg.type === 'ws_voice_pcm') {
-              playIncomingWsPcm(msg);
-            }
-            if (msg.type === 'live_talk_state' && msg.talker) {
-              applyRemoteLiveActivity({ talker: msg.talker });
-            }
-            if (msg.type === 'quack_cue') {
-              triggerAwarenessAlert(`Quack Studio Cue from ${msg.from || 'Studio Crew'}`, false);
-            }
-            if (msg.type === 'incoming_call') {
-              state.lastCallerName = msg.from || 'Studio Crew';
-              renderOperatorSelect();
-              triggerAwarenessAlert(`Incoming Call from ${state.lastCallerName}`, false);
-            }
-          } catch (e) {}
-        };
-        ws.onerror = () => {};
-      } catch (e) {}
-
-      rtcManager.updateMeshBadge();
-      showToast(`1-PC Studio Host Bridge armed @ ${wsUrl}`);
+          }
+          if (msg.type === 'peer_restarted') {
+            rtcManager.closePeer(msg.userId);
+          }
+          if (msg.type === 'device_prefs_sync') {
+            handleServerProfile(msg.prefs);
+          }
+          if (msg.type === 'member_joined' && msg.joinEvent) {
+            handleMemberJoinedEvent(msg.joinEvent, msg.joinEvent.userId === state.liveSync.userId);
+          }
+          if (msg.type === 'peer_list' && Array.isArray(msg.peers)) {
+            const mappedDevices = msg.peers.map((p) => ({
+              uid: p.userId,
+              operatorName: p.name || 'Studio Device',
+              operatorId: p.operatorId || '',
+              role: p.role || 'Studio Device',
+              localIp: p.localIp || '',
+              serverPort: p.serverPort || '8765',
+              platform: p.platform || 'Device',
+              hasJoined: Boolean(p.hasJoined),
+              viaHost: true
+            }));
+            const ids = mappedDevices.map((d) => d.uid).filter(Boolean);
+            updateLiveSyncIndicators(true, Math.max(1, ids.length), state.liveSync.userId);
+            window.quackAppSyncHooks?.updateOnlineDevices(mappedDevices);
+            Object.keys(state.liveSync.remoteTalkers).forEach((uid) => {
+              if (!ids.includes(uid)) delete state.liveSync.remoteTalkers[uid];
+            });
+            renderButtons();
+            rtcManager.syncPeers(ids);
+          }
+          if (msg.type === 'rtc_signal' && msg.to === state.liveSync.userId) {
+            rtcManager.handleSignal(msg.from, msg.payload);
+          }
+          if (msg.type === 'ws_voice_pcm') {
+            playIncomingWsPcm(msg);
+          }
+          if (msg.type === 'live_talk_state' && msg.talker) {
+            applyRemoteLiveActivity({ talker: msg.talker });
+          }
+          if (msg.type === 'quack_cue') {
+            triggerAwarenessAlert(`Quack Studio Cue from ${msg.from || 'Studio Crew'}`, false);
+          }
+          if (msg.type === 'incoming_call') {
+            state.lastCallerName = msg.from || 'Studio Crew';
+            renderOperatorSelect();
+            triggerAwarenessAlert(msg.text || `Incoming Call from ${state.lastCallerName}`, false);
+          }
+        } catch (e) {}
+      };
     }
 
     function pairStreamDeckOneClick() {
@@ -4477,7 +4620,7 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
         status.textContent = 'PAIRED • HOTKEYS LIVE';
         status.className = 'font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300';
       }
-      if (!state.wsConnected) toggleServerConnection();
+      if (!state.wsWanted) connectServer();
       showToast('Stream Deck paired! Press & hold mapped keys (1–9) for instant PTT');
     }
 
@@ -4519,147 +4662,14 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
     }
 
     function downloadOnePcServerScript() {
-      const serverCode = [
-        '/**',
-        ' * Quack Intercom — 1-PC Studio Host Server (Zero npm install required!)',
-        ' * Auto-saves all studio names, buttons, roles & per-device profiles to quack-studio-data.json',
-        ' * + Real-Time Multi-Device Sync + Live Join Broadcasts + WebRTC Signaling + 1-PC Voice Relay.',
-        ' *',
-        ' * HOW TO RUN ON YOUR 1 STUDIO PC:',
-        ' * 1. Put quack-server.js and index.html in the same folder.',
-        ' * 2. Run: node quack-server.js',
-        ' * 3. For phone access on 4G/5G or any ISP, run in a second terminal:',
-        ' *      cloudflared tunnel --url http://localhost:8765',
-        ' */',
-        "const http = require('http');",
-        "const fs = require('fs');",
-        "const path = require('path');",
-        "const crypto = require('crypto');",
-        'const PORT = process.env.PORT || 8765;',
-        "const DATA_FILE = path.join(__dirname, 'quack-studio-data.json');",
-        'const clients = new Set();',
-        'let persisted = { sharedStudioState: null, deviceProfiles: {} };',
-        'try {',
-        '  if (fs.existsSync(DATA_FILE)) {',
-        "    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));",
-        '    if (parsed && typeof parsed === "object") persisted = { sharedStudioState: parsed.sharedStudioState || null, deviceProfiles: parsed.deviceProfiles || {} };',
-        '  }',
-        '} catch (e) { console.error("Could not load saved studio file:", e.message); }',
-        'function saveDisk() {',
-        '  try { fs.writeFileSync(DATA_FILE, JSON.stringify(persisted, null, 2), "utf8"); } catch (e) {}',
-        '}',
-        'function encodeWsText(str) {',
-        "  const payload = Buffer.from(str, 'utf8');",
-        '  const len = payload.length;',
-        '  let header;',
-        '  if (len < 126) header = Buffer.from([0x81, len]);',
-        '  else if (len < 65536) { header = Buffer.alloc(4); header[0] = 0x81; header[1] = 126; header.writeUInt16BE(len, 2); }',
-        '  else { header = Buffer.alloc(10); header[0] = 0x81; header[1] = 127; header.writeBigUInt64BE(BigInt(len), 2); }',
-        '  return Buffer.concat([header, payload]);',
-        '}',
-        'function sendJson(c, obj) { if (c && !c.socket.destroyed) try { c.socket.write(encodeWsText(JSON.stringify(obj))); } catch (e) {} }',
-        'function broadcast(obj, exclude = null) { const f = encodeWsText(JSON.stringify(obj)); for (const c of clients) if (c !== exclude && !c.socket.destroyed) try { c.socket.write(f); } catch (e) {} }',
-        'function broadcastPeerList() {',
-        '  const peers = [];',
-        '  for (const c of clients) if (c.userId) peers.push({ userId: c.userId, name: c.name || "Studio Device", operatorId: c.operatorId || "", role: c.role || "Studio Device", localIp: c.localIp || "", serverPort: c.serverPort || String(PORT), platform: c.platform || "Device" });',
-        '  broadcast({ type: "peer_list", peers });',
-        '}',
-        'function mergeJoinedPerson(msg) {',
-        '  if (!persisted.sharedStudioState) {',
-        '    persisted.sharedStudioState = { roster: [], buttons: [], serverPort: String(PORT), customServerUrl: "", serverHost: null, updatedAt: Date.now() };',
-        '  }',
-        '  const s = persisted.sharedStudioState;',
-        '  if (!Array.isArray(s.roster)) s.roster = [];',
-        '  if (!Array.isArray(s.buttons)) s.buttons = [];',
-        '  if (msg.person && msg.person.name) {',
-        '    const p = msg.person;',
-        '    const idx = s.roster.findIndex((r) => r.id === p.id || (msg.previousName && r.name === msg.previousName) || r.name.toLowerCase() === p.name.toLowerCase());',
-        '    if (idx >= 0) { s.roster[idx] = { ...s.roster[idx], ...p }; } else { s.roster.push(p); }',
-        '    if (msg.previousName && msg.previousName !== p.name) {',
-        '      s.buttons.forEach((b) => { if (b.mode === "single" && b.targetName === msg.previousName) { b.targetName = p.name; b.targetRole = p.role; } });',
-        '    }',
-        '  }',
-        '  if (msg.button && msg.button.id) {',
-        '    const exists = s.buttons.some((b) => b.id === msg.button.id || (b.mode === "single" && b.targetName.toLowerCase() === (msg.button.targetName || "").toLowerCase()));',
-        '    if (!exists) s.buttons.push(msg.button);',
-        '  }',
-        '  s.updatedBy = msg.person?.name || "Studio Member";',
-        '  s.updatedAt = Date.now();',
-        '  if (msg.userId && msg.devicePrefs) persisted.deviceProfiles[msg.userId] = msg.devicePrefs;',
-        '  saveDisk();',
-        '}',
-        'const server = http.createServer((req, res) => {',
-        "  if (req.url === '/' || req.url.startsWith('/index.html')) {",
-        "    fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {",
-        "      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Place index.html in the same folder as quack-server.js'); return; }",
-        "      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(data);",
-        '    }); return;',
-        '  }',
-        "  res.writeHead(200, { 'Content-Type': 'application/json' });",
-        "  res.end(JSON.stringify({ app: 'Quack Intercom 1-PC Host', onlineClients: clients.size, savedProfiles: Object.keys(persisted.deviceProfiles).length }));",
-        '});',
-        "server.on('upgrade', (req, socket) => {",
-        "  const key = req.headers['sec-websocket-key']; if (!key) return socket.destroy();",
-        "  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');",
-        "  socket.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ' + accept + '\\r\\n\\r\\n');",
-        '  const client = { socket, userId: null, name: null, operatorId: "", role: "", localIp: "", serverPort: String(PORT), platform: "", buffer: Buffer.alloc(0) };',
-        '  clients.add(client);',
-        "  if (persisted.sharedStudioState) sendJson(client, { type: 'studio_state_sync', data: persisted.sharedStudioState, notify: false });",
-        "  socket.on('data', (chunk) => {",
-        '    client.buffer = Buffer.concat([client.buffer, chunk]);',
-        '    while (client.buffer.length >= 2) {',
-        '      const b0 = client.buffer[0], b1 = client.buffer[1], opcode = b0 & 0x0f, masked = (b1 & 0x80) !== 0;',
-        '      let payloadLen = b1 & 0x7f, offset = 2;',
-        '      if (payloadLen === 126) { if (client.buffer.length < 4) return; payloadLen = client.buffer.readUInt16BE(2); offset = 4; }',
-        '      else if (payloadLen === 127) { if (client.buffer.length < 10) return; payloadLen = Number(client.buffer.readBigUInt64BE(2)); offset = 10; }',
-        '      const maskLen = masked ? 4 : 0;',
-        '      if (client.buffer.length < offset + maskLen + payloadLen) return;',
-        '      const mask = masked ? client.buffer.slice(offset, offset + 4) : null;',
-        '      const payload = Buffer.from(client.buffer.slice(offset + maskLen, offset + maskLen + payloadLen));',
-        '      client.buffer = client.buffer.slice(offset + maskLen + payloadLen);',
-        '      if (masked && mask) for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];',
-        '      if (opcode === 0x8) { socket.end(); return; }',
-        '      if (opcode === 0x9) { socket.write(Buffer.from([0x8a, 0x00])); continue; }',
-        '      if (opcode !== 0x1) continue;',
-        '      try {',
-        "        const msg = JSON.parse(payload.toString('utf8'));",
-        "        if (msg.type === 'register_peer') {",
-        '          client.userId = msg.userId; client.name = msg.name; client.operatorId = msg.operatorId || ""; client.role = msg.role || ""; client.localIp = msg.localIp || ""; client.serverPort = msg.serverPort || String(PORT); client.platform = msg.platform || "";',
-        '          sendJson(client, { type: "device_prefs_sync", prefs: persisted.deviceProfiles[client.userId] || null });',
-        '          broadcastPeerList();',
-        "        } else if (msg.type === 'save_device_prefs' && msg.userId && msg.prefs) {",
-        '          persisted.deviceProfiles[msg.userId] = msg.prefs; saveDisk();',
-        "        } else if (msg.type === 'join_studio') {",
-        '          client.userId = msg.userId || client.userId; client.name = msg.person?.name || client.name; client.operatorId = msg.person?.id || client.operatorId; client.role = msg.person?.role || client.role;',
-        '          mergeJoinedPerson(msg);',
-        '          broadcast({ type: "studio_state_sync", data: persisted.sharedStudioState, notify: false });',
-        '          if (msg.joinEvent) broadcast({ type: "member_joined", joinEvent: msg.joinEvent }, client);',
-        '          broadcastPeerList();',
-        "        } else if (msg.type === 'studio_state_sync' && msg.data) {",
-        '          persisted.sharedStudioState = msg.data; saveDisk(); broadcast({ type: "studio_state_sync", data: msg.data, notify: true }, client);',
-        "        } else if (msg.type === 'rtc_signal' && msg.to) { for (const t of clients) if (t.userId === msg.to) sendJson(t, msg); }",
-        '        else broadcast(msg, client);',
-        '      } catch (e) {}',
-        '    }',
-        '  });',
-        '  const cleanup = () => { clients.delete(client); broadcastPeerList(); };',
-        "  socket.on('close', cleanup); socket.on('error', cleanup);",
-        '});',
-        "server.listen(PORT, '0.0.0.0', () => {",
-        "  console.log('Quack Intercom 1-PC Studio Host running at http://localhost:' + PORT);",
-        "  console.log('Auto-saving studio setup to: ' + DATA_FILE);",
-        "  console.log('For remote phone access on 4G/5G run: cloudflared tunnel --url http://localhost:' + PORT);",
-        '});'
-      ].join('\n');
-
-      const blob = new Blob([serverCode], { type: 'application/javascript' });
-      const url = URL.createObjectURL(blob);
+      const serverCode = document.getElementById('quackServerSource').textContent.trimStart();
+      const url = URL.createObjectURL(new Blob([serverCode], { type: 'application/javascript' }));
       const a = document.createElement('a');
       a.href = url;
       a.download = 'quack-server.js';
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Downloaded upgraded quack-server.js (auto-saves to disk!)');
+      showToast('Downloaded quack-server.js');
     }
 
     /* =========================================================================
@@ -4710,18 +4720,23 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
        APP BOOTSTRAP ON DOM READY
        ========================================================================= */
     window.addEventListener('DOMContentLoaded', async () => {
+      // Setup link: https://.../quackcom/?server=your-pc.example.com
+      const linkServer = new URLSearchParams(window.location.search).get('server');
+      if (linkServer) {
+        setDeviceServerUrl(normalizeTunnelWsUrl(linkServer));
+        history.replaceState(null, '', window.location.pathname);
+      }
+      restoreLocal();
       applyLayoutMode();
       syncAudioControlWidgets();
       renderAll();
       updateServerIpDisplays();
       updateLiveSyncIndicators(false, 1, state.liveSync.userId);
 
-      await detectLocalIp(false);
-      await scanAudioDevices(false);
-
-      if (state.customServerUrl || (window.location.protocol === 'https:' && !window.location.host.includes('github.io') && !window.location.host.includes('googleusercontent.com')) || (window.location.port === state.serverPort)) {
-        toggleServerConnection();
-      }
+      if (hasServerAddress()) connectServer();
+      else setServerStatus('offline');
+      if (state.hasJoinedThisDevice) startMicIfAlreadyAllowed();
+      detectLocalIp(false).then(() => scanAudioDevices(false));
 
       // Wait briefly for saved Cloud or 1-PC profile to restore so refreshing never re-prompts already-joined devices
       setTimeout(() => {
@@ -4731,6 +4746,334 @@ Mic Mute:       {"action":"toggle_mic_mute"}</pre>
       }, 1500);
     });
   </script>
+
+  <script type="text/plain" id="quackServerSource">
+/**
+ * Quack Intercom - 1-PC Studio Host Server (no npm install needed)
+ *
+ * Saves the studio (people, buttons, roles, bound Server PC) and every device
+ * profile to quack-studio-data.json, and relays live sync, calls and voice.
+ *
+ * HOW TO RUN ON YOUR STUDIO PC:
+ *   1. Put quack-server.js and index.html in the same folder.
+ *   2. Run: node quack-server.js
+ *   3. For phones / other internet providers, run in a second terminal:
+ *        cloudflared tunnel --url http://localhost:8765
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT) || 8765;
+const DATA_FILE = process.env.QUACK_DATA || path.join(__dirname, 'quack-studio-data.json');
+const MAX_MESSAGE = 2 * 1024 * 1024;
+const clients = new Set();
+let persisted = { sharedStudioState: null, deviceProfiles: {} };
+
+function loadDisk() {
+  if (!fs.existsSync(DATA_FILE)) return;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    persisted = {
+      sharedStudioState: parsed.sharedStudioState || null,
+      deviceProfiles: parsed.deviceProfiles || {}
+    };
+  } catch (e) {
+    // Never overwrite a file we could not read: keep it for recovery.
+    const backup = DATA_FILE + '.unreadable-' + Date.now();
+    fs.renameSync(DATA_FILE, backup);
+    console.error('Saved studio file could not be read. Kept a copy at ' + backup);
+  }
+}
+
+let saveTimer = null;
+function writeDisk() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try {
+    // Write then rename, so a power cut cannot leave a half-written file.
+    fs.writeFileSync(DATA_FILE + '.tmp', JSON.stringify(persisted, null, 2), 'utf8');
+    fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
+  } catch (e) {
+    console.error('COULD NOT SAVE STUDIO DATA: ' + e.message);
+  }
+}
+function saveDisk() {
+  if (!saveTimer) saveTimer = setTimeout(writeDisk, 150);
+}
+
+function encodeFrame(data, opcode = 1) {
+  const payload = Buffer.from(data, 'utf8');
+  const len = payload.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.from([0x80 | opcode, len]);
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x80 | opcode;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x80 | opcode;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+function writeFrame(client, frame) {
+  if (client.socket.destroyed) return;
+  try { client.socket.write(frame); } catch (e) {}
+}
+function sendJson(client, obj) {
+  writeFrame(client, encodeFrame(JSON.stringify(obj)));
+}
+function broadcast(obj, exclude = null) {
+  const frame = encodeFrame(JSON.stringify(obj));
+  for (const c of clients) if (c !== exclude) writeFrame(c, frame);
+}
+
+function broadcastPeerList() {
+  const byId = new Map();
+  for (const c of clients) if (c.userId) byId.set(c.userId, c);
+  const peers = [...byId.values()].map((c) => ({
+    userId: c.userId,
+    name: c.name,
+    operatorId: c.operatorId,
+    role: c.role,
+    localIp: c.localIp,
+    serverPort: c.serverPort,
+    platform: c.platform,
+    hasJoined: c.hasJoined
+  }));
+  broadcast({ type: 'peer_list', peers });
+}
+
+const lower = (s) => String(s || '').trim().toLowerCase();
+const isStudioState = (d) => Boolean(d && Array.isArray(d.roster) && Array.isArray(d.buttons));
+
+function mergeJoinedPerson(msg) {
+  if (!persisted.sharedStudioState && isStudioState(msg.baseState)) {
+    persisted.sharedStudioState = msg.baseState;
+  }
+  if (!persisted.sharedStudioState) {
+    persisted.sharedStudioState = { roster: [], buttons: [], serverPort: String(PORT), customServerUrl: '', serverHost: null };
+  }
+  const s = persisted.sharedStudioState;
+  const p = msg.person;
+  const existing = s.roster.find((r) => r.id === p.id) || s.roster.find((r) => lower(r.name) === lower(p.name));
+
+  if (!existing) {
+    s.roster.push(p);
+  } else if (msg.rejoin) {
+    // A returning device must not undo names or roles an admin changed meanwhile.
+    existing.deviceUid = msg.userId;
+  } else {
+    const oldName = existing.name;
+    existing.name = p.name;
+    existing.role = p.role || existing.role;
+    existing.deviceUid = msg.userId;
+    for (const b of s.buttons) {
+      if (b.mode === 'single' && b.targetName === oldName) {
+        b.targetName = existing.name;
+        b.targetRole = existing.role;
+      }
+    }
+  }
+  if (msg.button && msg.button.id) {
+    const exists = s.buttons.some((b) => b.id === msg.button.id || (b.mode === 'single' && lower(b.targetName) === lower(msg.button.targetName)));
+    if (!exists) s.buttons.push(msg.button);
+  }
+  s.updatedBy = p.name;
+  s.updatedAt = Date.now();
+  if (msg.devicePrefs) persisted.deviceProfiles[msg.userId] = msg.devicePrefs;
+  saveDisk();
+  return existing || p;
+}
+
+function handleMessage(client, msg) {
+  if (!msg || typeof msg !== 'object') return;
+  switch (msg.type) {
+    case 'register_peer': {
+      if (!msg.userId) return;
+      const firstRegister = client.userId !== msg.userId;
+      if (firstRegister && [...clients].some((c) => c !== client && c.userId === msg.userId)) {
+        // Page was reloaded before its old connection timed out: others must re-link voice.
+        broadcast({ type: 'peer_restarted', userId: msg.userId }, client);
+      }
+      client.userId = msg.userId;
+      client.name = msg.name || 'Studio Device';
+      client.operatorId = msg.operatorId || '';
+      client.role = msg.role || '';
+      client.localIp = msg.localIp || '';
+      client.serverPort = msg.serverPort || String(PORT);
+      client.platform = msg.platform || '';
+      client.hasJoined = Boolean(msg.hasJoined);
+      if (firstRegister) {
+        sendJson(client, { type: 'device_prefs_sync', prefs: persisted.deviceProfiles[client.userId] || null });
+      }
+      broadcastPeerList();
+      return;
+    }
+    case 'save_device_prefs':
+      if (!msg.userId || !msg.prefs) return;
+      persisted.deviceProfiles[msg.userId] = msg.prefs;
+      saveDisk();
+      return;
+    case 'join_studio': {
+      if (!msg.userId || !msg.person || !msg.person.name) return;
+      const person = mergeJoinedPerson(msg);
+      client.userId = msg.userId;
+      client.name = person.name;
+      client.operatorId = person.id;
+      client.role = person.role;
+      client.hasJoined = true;
+      broadcast({ type: 'studio_state_sync', data: persisted.sharedStudioState, notify: false });
+      const joinEvent = { ...(msg.joinEvent || { id: 'join-' + crypto.randomUUID(), ts: Date.now() }), userId: msg.userId, operatorId: person.id, name: person.name, role: person.role };
+      broadcast({ type: 'member_joined', joinEvent }, client);
+      broadcastPeerList();
+      return;
+    }
+    case 'studio_seed':
+      if (persisted.sharedStudioState || !isStudioState(msg.data)) return;
+      persisted.sharedStudioState = msg.data;
+      saveDisk();
+      return;
+    case 'studio_state_sync':
+      if (!isStudioState(msg.data)) return;
+      persisted.sharedStudioState = msg.data;
+      saveDisk();
+      broadcast({ type: 'studio_state_sync', data: msg.data, notify: true }, client);
+      return;
+    case 'rtc_signal':
+      for (const c of clients) if (c !== client && c.userId === msg.to) sendJson(c, msg);
+      return;
+    default:
+      // Voice packets, talk tallies, calls and Stream Deck / Companion actions.
+      broadcast(msg, client);
+  }
+}
+
+function readFrames(client) {
+  while (client.buffer.length >= 2) {
+    const b0 = client.buffer[0];
+    const b1 = client.buffer[1];
+    const opcode = b0 & 0x0f;
+    const masked = (b1 & 0x80) !== 0;
+    let len = b1 & 0x7f;
+    let offset = 2;
+    if (len === 126) {
+      if (client.buffer.length < 4) return;
+      len = client.buffer.readUInt16BE(2);
+      offset = 4;
+    } else if (len === 127) {
+      if (client.buffer.length < 10) return;
+      len = Number(client.buffer.readBigUInt64BE(2));
+      offset = 10;
+    }
+    if (!masked || len > MAX_MESSAGE) { client.socket.destroy(); return; }
+    if (client.buffer.length < offset + 4 + len) return;
+    const mask = client.buffer.subarray(offset, offset + 4);
+    const payload = Buffer.from(client.buffer.subarray(offset + 4, offset + 4 + len));
+    client.buffer = client.buffer.subarray(offset + 4 + len);
+    for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+
+    if (opcode === 0x8) { client.socket.end(encodeFrame('', 8)); return; }
+    if (opcode === 0x9) { writeFrame(client, encodeFrame(payload, 10)); continue; }
+    if (opcode === 0xA) continue;
+
+    client.parts.push(payload);
+    client.partsLength += payload.length;
+    if (client.partsLength > MAX_MESSAGE) { client.socket.destroy(); return; }
+    if (!(b0 & 0x80)) continue; // more fragments to come
+    const text = Buffer.concat(client.parts).toString('utf8');
+    client.parts = [];
+    client.partsLength = 0;
+    try {
+      handleMessage(client, JSON.parse(text));
+    } catch (e) {
+      console.error('Ignored a bad message: ' + e.message);
+    }
+  }
+}
+
+const server = http.createServer((req, res) => {
+  const url = req.url.split('?')[0];
+  if (url === '/' || url === '/index.html') {
+    fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Place index.html in the same folder as quack-server.js');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+    return;
+  }
+  if (url === '/status') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ app: 'Quack Intercom 1-PC Host', onlineClients: clients.size, savedProfiles: Object.keys(persisted.deviceProfiles).length }));
+    return;
+  }
+  res.writeHead(404);
+  res.end();
+});
+
+server.on('upgrade', (req, socket, head) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.setNoDelay(true);
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+
+  const client = {
+    socket, userId: null, name: '', operatorId: '', role: '', localIp: '', serverPort: String(PORT),
+    platform: '', hasJoined: false, buffer: head, parts: [], partsLength: 0, alive: true
+  };
+  clients.add(client);
+  sendJson(client, { type: 'server_hello', hasState: Boolean(persisted.sharedStudioState) });
+  if (persisted.sharedStudioState) {
+    sendJson(client, { type: 'studio_state_sync', data: persisted.sharedStudioState, notify: false });
+  }
+
+  socket.on('data', (chunk) => {
+    client.alive = true;
+    client.buffer = Buffer.concat([client.buffer, chunk]);
+    readFrames(client);
+  });
+  socket.on('error', () => socket.destroy());
+  socket.on('close', () => {
+    if (clients.delete(client)) broadcastPeerList();
+  });
+});
+
+// Keeps tunnels open and removes phones that lost signal.
+setInterval(() => {
+  for (const c of clients) {
+    if (!c.alive) { c.socket.destroy(); continue; }
+    c.alive = false;
+    writeFrame(c, encodeFrame('', 9));
+  }
+}, 20000);
+
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(sig, () => { if (saveTimer) writeDisk(); process.exit(0); });
+}
+
+server.on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? 'Port ' + PORT + ' is busy. Is Quack Intercom already running?' : e.message);
+  process.exit(1);
+});
+
+loadDisk();
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('Quack Intercom Studio Host: http://localhost:' + PORT);
+  console.log('Saving studio setup to: ' + DATA_FILE);
+  console.log('For phones / other networks: cloudflared tunnel --url http://localhost:' + PORT);
+});
+</script>
 
   <!-- Real-Time Cloud Sync Engine Across All Devices Opening the Web -->
   <script type="module">
